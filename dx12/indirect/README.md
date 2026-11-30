@@ -37,6 +37,6 @@ the timestamps really measure GPU work); `--screenshot <path>` writes the frame 
 ## Regenerate the shader artifacts
 
 ```bash
-python tools/gen-dual-shaders.py          # SPIR-V + DXIL from shader.slang
-python tools/gen-dual-shaders.py --check  # drift gate (needs slangc)
+python tools/gen-slang-shaders.py          # SPIR-V + DXIL from shader.slang
+python tools/gen-slang-shaders.py --check  # drift gate (needs slangc)
 ```

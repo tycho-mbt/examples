@@ -38,12 +38,12 @@ so `--window --screenshot out.png` captures a presented back buffer.
 
 ## Shaders
 
-`shaders.hlsl` is compiled to DXIL by `tools/gen-dx12-shaders.py` into the committed
+`shaders.hlsl` is compiled to DXIL by `tools/gen-hlsl-shaders.py` into the committed
 `shaders_dxil.mbt` (SM 6.0), so neither the build nor CI needs `dxc`. Regenerate with:
 
 ```bash
-python tools/gen-dx12-shaders.py          # writes shaders_dxil.mbt
-python tools/gen-dx12-shaders.py --check  # drift gate
+python tools/gen-hlsl-shaders.py          # writes shaders_dxil.mbt
+python tools/gen-hlsl-shaders.py --check  # drift gate
 ```
 
 The vertex output struct declares the inter-stage semantic (`TEXCOORD0`) **before** `SV_Position`

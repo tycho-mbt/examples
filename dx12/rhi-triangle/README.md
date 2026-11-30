@@ -50,4 +50,4 @@ raises `RhiError::BackendUnsupported` from the backend accessors, so a program c
 **Shader artifacts**: `create_pipeline` keeps one entry point, whose blobs are SPIR-V on Vulkan and
 **DXIL on DX12**. Emitting both artifacts from one shader source is the remaining piece
 (`docs/original-design/03-dx12.md` §6.1 item 1); this example embeds its DXIL via
-`tools/gen-dx12-shaders.py`.
+`tools/gen-hlsl-shaders.py`.

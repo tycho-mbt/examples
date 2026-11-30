@@ -41,4 +41,4 @@ cannot present report `SKIP`, so the Linux gate stays green.
   debugger is attached).
 - The shader is a full-screen triangle in flat orange, so four samples across the readback frame
   must all match; that covers the viewport, the scissor and the flip-model copy in one check.
-- DXIL for `shaders.hlsl` comes from `tools/gen-dx12-shaders.py` and is committed.
+- DXIL for `shaders.hlsl` comes from `tools/gen-hlsl-shaders.py` and is committed.

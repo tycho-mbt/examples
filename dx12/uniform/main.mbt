@@ -2,7 +2,7 @@
 // `rhi/uniform`.
 //
 // The shaders come from one Slang source (`shader.slang`) compiled by
-// `tools/gen-dual-shaders.py` into both artifacts: SPIR-V for Vulkan and DXIL for
+// `tools/gen-slang-shaders.py` into both artifacts: SPIR-V for Vulkan and DXIL for
 // DX12, committed in `shader_artifacts.mbt`. The uniform block is declared once
 // as `[[vk::binding(0, 0)]]` + `register(b0, space0)`, which is exactly the slot
 // mapping the RHI depends on: uniform slot 0 == descriptor set 0 / binding 0 ==

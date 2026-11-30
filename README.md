@@ -180,8 +180,8 @@ PNG. Do not copy that shape for a new example unless presentation is the thing b
 - Changing the canvas size means updating the pixel helper stride, every sample coordinate,
   `size_ok`, and the expected output in the README. Then regenerate the screenshot.
 - Changing a shader means regenerating the embedded artifact with the generator named in the
-  example README (for example `tools/gen-dx12-shaders.py` for DX12 HLSL or
-  `tools/gen-dual-shaders.py` for Slang) and passing its `--check` drift gate. Then regenerate the
+  example README (for example `tools/gen-hlsl-shaders.py` for DX12 HLSL or
+  `tools/gen-slang-shaders.py` for Slang) and passing its `--check` drift gate. Then regenerate the
   screenshot.
 - Never leave a committed screenshot older than the rendering code it documents.
 

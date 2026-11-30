@@ -8,8 +8,8 @@ moon build --target native shape-dump
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/shape-dump/shape-dump.exe \
   /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fi
 
-# Reference + comparison (from the repository root)
-python3 tools/hb_reference.py /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fi
-python3 tools/shape_compare.py <path-to-shape-dump.exe> \
-  /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fi
+# Reference + comparison (from the meta-repo root)
+python3 tools/hb-reference.py /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf fi
+python3 tools/shape-corpus.py <path-to-shape-dump.exe> \
+  --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf --text fi
 ```

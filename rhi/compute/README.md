@@ -5,6 +5,6 @@ Headless compute shader + Synchronization2 barrier + buffer copy + fence wait th
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/compute/compute.exe
 ```

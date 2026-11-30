@@ -16,7 +16,7 @@ This example runs headless (offscreen compute/graphics/API verification) and doe
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/generated/generated.exe
 ```
 

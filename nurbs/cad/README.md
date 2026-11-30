@@ -1,7 +1,7 @@
 # nurbs/cad
 
-Headless end-to-end validation of the [`tycho_nurbs`](../../../nurbs/README.md)
-kernel and the [`tycho_nurbs_mesh`](../../../nurbs_mesh/README.md) adapter. It
+Headless end-to-end validation of the [`tycho_nurbs`](https://github.com/tycho-mbt/nurbs)
+kernel and the [`tycho_nurbs_mesh`](https://github.com/tycho-mbt/nurbs_mesh) adapter. It
 builds a small CAD workflow and asserts geometric invariants at every stage.
 
 This is a **pure-computation coverage example**: no GPU, no window, no screenshot,

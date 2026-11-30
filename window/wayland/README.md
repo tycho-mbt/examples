@@ -6,12 +6,12 @@ When a Wayland compositor is active (`WAYLAND_DISPLAY` set or `TYCHO_WINDOW_BACK
 
 ## Quick Run (One Command)
 
-Use `./tools/run-wayland.sh` to automatically start/reuse a nested Weston window on X11 (with `lavapipe`) and run any example under Wayland:
+Use `python tools/run-wayland.py` (from the meta-repo root) to automatically start/reuse a nested Weston window on X11 (with `lavapipe`) and run any example under Wayland:
 
 ```bash
-./tools/run-wayland.sh window/wayland
-./tools/run-wayland.sh window/wayland --window
-./tools/run-wayland.sh rhi/pbr-showcase --window
+python tools/run-wayland.py window/wayland
+python tools/run-wayland.py window/wayland --window
+python tools/run-wayland.py rhi/pbr-showcase --window
 ```
 
 ## Manual Setup on an X11 Desktop

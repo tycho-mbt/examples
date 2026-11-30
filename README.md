@@ -1,5 +1,12 @@
 # Example conventions
 
+> Part of the [Tycho](https://github.com/tycho-mbt/tycho) graphics stack — mounted there as the `examples/` submodule.
+>
+> Build and run commands in this file and in the per-example READMEs assume the
+> meta-repo root, the only checkout whose `moon.work` covers every module. From
+> there: `python3 tools/build.py`, then run
+> `_build/native/debug/build/laplaceliu/tycho_vulkan_examples/<group>/<name>/<name>.exe`.
+
 `examples/` is one MoonBit module (`laplaceliu/tycho_vulkan_examples`) that holds every runnable
 example, grouped by layer (`rhi/`, `dx12/`, `vulkan/`, `3d/`, `2d/`, `ui/`, ...). An example is an
 executable package `examples/<group>/<name>/` with a `README.md` and, when it renders a frame, a
@@ -16,7 +23,8 @@ The policy is implemented once and must not be copied into an example:
 | `examples/exwin_2d` | aspect-preserving fit of a fixed 2D canvas into the window |
 | `examples/fonts` | cross-platform system-font lookup (`TYCHO_FONT_DIR` + per-OS candidates) |
 
-The user-facing summary is the root README section `Example Window & CLI Policy` (`../README.md`).
+The user-facing summary is the `Example Window & CLI Policy` section of the
+[meta-repo README](https://github.com/tycho-mbt/tycho).
 
 ## 1. Window and CLI contract
 

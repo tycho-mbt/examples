@@ -19,7 +19,7 @@ none of its commands run, it prints `FAIL`.
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/dynamic-dgc-heap/dynamic-dgc-heap.exe
 ```
 

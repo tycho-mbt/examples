@@ -19,7 +19,7 @@ can be invoked reports `SKIP` instead of a vacuous `OK`.
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/vendor-platform-ext/vendor-platform-ext.exe
 ```
 

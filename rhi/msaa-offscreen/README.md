@@ -5,7 +5,7 @@ Offscreen 4x MSAA dynamic render pass (`begin_render_pass` / `end_render_pass`) 
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/msaa-offscreen/msaa-offscreen.exe
 ```
 

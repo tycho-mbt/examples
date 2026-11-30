@@ -5,7 +5,7 @@ Texture upload + sampler slot binding through `@tycho` (`Device::create_texture`
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/texture/texture.exe
 ```
 

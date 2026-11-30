@@ -1,8 +1,8 @@
 # nurbs/surfaces
 
 A rendered NURBS CAD gallery. Five objects are built with the math-only
-[`tycho_nurbs`](../../../nurbs/README.md) kernel, tessellated through the
-[`tycho_nurbs_mesh`](../../../nurbs_mesh/README.md) adapter into `MeshData`, and
+[`tycho_nurbs`](https://github.com/tycho-mbt/nurbs) kernel, tessellated through the
+[`tycho_nurbs_mesh`](https://github.com/tycho-mbt/nurbs_mesh) adapter into `MeshData`, and
 drawn with `tycho_3d` — PBR materials, a sun + ambient light, a procedural
 environment, a ground plane, a wireframe overlay showing the tessellation, and an
 interactive `OrbitCamera`.

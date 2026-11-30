@@ -16,7 +16,7 @@ Pure-MoonBit 2D SDF rounded-rectangle + texture-atlas UI batcher and high-freque
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/2d-sdf-batch/2d-sdf-batch.exe
 ```
 

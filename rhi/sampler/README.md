@@ -5,7 +5,7 @@ Compares `Filter::Nearest` vs `Filter::Linear` on a 2x2 checkerboard texture usi
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/sampler/sampler.exe
 ```
 

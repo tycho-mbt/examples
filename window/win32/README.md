@@ -4,7 +4,7 @@ Verifies the runtime-loaded Windows **Win32** backend (`window_win32.c`, `user32
 
 On Windows it opens a `WS_OVERLAPPEDWINDOW` window, exercises title updates, HiDPI `content_scale`, `CursorMode` (`Hidden`/`Locked`/`Normal`), cursor shapes, a clipboard round-trip (`OpenClipboard` / `SetClipboardData` / `GetClipboardData`), fullscreen toggling, swapchain acquire/present and readback — with zero validation errors. The fullscreen toggle calls `SetWindowPos` over the monitor rect, so the resulting `WM_SIZE` drives the RHI's resize detection and exercises swapchain recreation through `oldSwapchain`; the run fails if the swapchain extent does not follow the window through `480x320 -> monitor extent -> 480x320`.
 
-Non-Windows hosts report `SKIP` (the Linux gate in `tools/run-all.sh` stays green); the code still builds on every platform. The run also reports `SKIP` instead of a fake pass when no Win32 surface can be created or when the desktop refuses the fullscreen resize — as happens on a session-0 CI runner — so a real swapchain regression still fails everywhere else.
+Non-Windows hosts report `SKIP` (the Linux gate in `tools/run-ci-suite.py` stays green); the code still builds on every platform. The run also reports `SKIP` instead of a fake pass when no Win32 surface can be created or when the desktop refuses the fullscreen resize — as happens on a session-0 CI runner — so a real swapchain regression still fails everywhere else.
 
 ## Screenshot
 

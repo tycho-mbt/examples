@@ -5,7 +5,7 @@ Demonstrates pure-MoonBit SPIR-V reflection (`reflect_spirv` and `PipelineDesc::
 ## Run
 
 ```bash
-./build.sh
+python3 tools/build.py
 ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/reflection-mipmaps/reflection-mipmaps.exe
 ```
 

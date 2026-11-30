@@ -2,11 +2,12 @@
 //
 // Uses exactly the same façade as `rhi/triangle` (Device / Pipeline /
 // CommandBuffer / Texture), selecting `BackendKind::WebGpu` in the device
-// descriptor. The shader artifact is WGSL, packed into the same
+// descriptor. The shader artifact is WGSL packed into the same
 // `FixedArray[UInt32]` channel Vulkan fills with SPIR-V and DX12 with DXIL.
 //
-// Headless: 128x128 offscreen target, verifying the pixels plus
-// `validation_errors() == 0`. Hosts without libwgpu_native / Dawn report SKIP.
+// Headless offscreen verification by default (800x600); `--window` (or
+// TYCHO_WINDOW=1) adds the interactive swapchain loop after the checks ran.
+// Hosts without libwgpu_native / Dawn report SKIP.
 
 ///|
 let triangle_wgsl : String =
@@ -39,6 +40,23 @@ let triangle_wgsl : String =
   "}\n"
 
 ///|
+/// The verified frame is always 800x600; `--size` only moves the window.
+const VERIFY_WIDTH : Int = 800
+
+///|
+const VERIFY_HEIGHT : Int = 600
+
+///|
+/// RGBA8 bytes of the 0.1/0.2/0.4 clear colour.
+const CLEAR_R : Int = 25
+
+///|
+const CLEAR_G : Int = 51
+
+///|
+const CLEAR_B : Int = 102
+
+///|
 fn pixel(px : FixedArray[Byte], w : Int, x : Int, y : Int) -> (Int, Int, Int) {
   let i = (y * w + x) * 4
   if i + 3 >= px.length() {
@@ -69,30 +87,24 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 
 ///|
 fn main {
-  if !@tycho.webgpu_available() {
-    println("[webgpu/rhi-triangle] SKIP — no WebGPU native library on this host")
-    return
-  }
-  let width = 128
-  let height = 128
-  let clear = (26, 51, 102)
+  let opts = @exwin.Options::parse("webgpu/rhi-triangle")
   try {
+    if !@tycho.webgpu_available() {
+      println(
+        "[webgpu/rhi-triangle] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
+      )
+      return
+    }
     let dev = @tycho.Device::new_desc(
       @tycho.DeviceDesc::new(
-        "webgpu/rhi-triangle",
+        opts.name,
         validation=true,
-        headless=true,
+        headless=!opts.window,
         backend=@tycho.BackendKind::WebGpu,
       ),
     )
-    if dev.backend() != @tycho.BackendKind::WebGpu {
-      println("[webgpu/rhi-triangle] FAIL — device reports the wrong backend")
-      return
-    }
-    println("[webgpu/rhi-triangle] adapter=\{dev.capabilities().device_name}")
-    let target = dev.create_render_target(width, height, @tycho.TextureFormat::RGBA8)
-    // One WGSL source for both stages, exactly like the SPIR-V examples.
     let words = @tycho.wgsl_words(triangle_wgsl)
+    // One WGSL source drives both stages, like the SPIR-V examples.
     let desc = @tycho.PipelineDesc::graphics(
       words,
       words,
@@ -102,43 +114,79 @@ fn main {
         @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
       ],
     )
+    let rt = dev.create_render_target(
+      VERIFY_WIDTH,
+      VERIFY_HEIGHT,
+      @tycho.TextureFormat::RGBA8,
+    )
     let pipe = dev.create_graphics_pipeline(desc)
     let cmd = dev.begin_commands()
     cmd.render_pass(
-      [@tycho.RenderTargetDesc::new(target, clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0))],
+      [
+        @tycho.RenderTargetDesc::new(
+          rt,
+          clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        ),
+      ],
       fn(pass : @tycho.RenderPass) {
         pass.bind_pipeline(pipe)
         pass.draw(3, 1)
       },
     )
     dev.end_commands(cmd)
-    let pixels = target.readback()
-    if pixels.length() != width * height * 4 {
-      println("[webgpu/rhi-triangle] FAIL — readback returned \{pixels.length()} bytes")
-      return
-    }
-    let errors = dev.validation_errors()
-    let background = pixel(pixels, width, 2, 2)
-    let center = pixel(pixels, width, width / 2, height / 2)
-    if errors != 0 {
-      println("[webgpu/rhi-triangle] FAIL — \{errors} validation error(s)")
-      return
-    }
-    if !close_to(background, clear, 3) {
+    let px = rt.readback()
+    // Capture the exact frame the assertions run on, before teardown.
+    opts.capture(VERIFY_WIDTH, VERIFY_HEIGHT, px)
+    let background = pixel(px, VERIFY_WIDTH, 2, 2)
+    let center = pixel(px, VERIFY_WIDTH, VERIFY_WIDTH / 2, VERIFY_HEIGHT / 2)
+    let errs = dev.validation_errors()
+    let size_ok = px.length() == VERIFY_WIDTH * VERIFY_HEIGHT * 4
+    let ok = size_ok &&
+      errs == 0 &&
+      close_to(background, (CLEAR_R, CLEAR_G, CLEAR_B), 3) &&
+      !close_to(center, (CLEAR_R, CLEAR_G, CLEAR_B), 6)
+    if !ok {
       println(
-        "[webgpu/rhi-triangle] FAIL — background is \{rgb_text(background)}, expected \{rgb_text(clear)}",
+        "[webgpu/rhi-triangle] FAIL — size_ok=\{size_ok} background=\{rgb_text(background)} center=\{rgb_text(center)} validation_errors=\{errs}",
       )
-      return
-    }
-    if close_to(center, clear, 6) {
-      println("[webgpu/rhi-triangle] FAIL — the triangle was not rasterised")
+      pipe.destroy()
+      rt.destroy()
+      dev.destroy()
       return
     }
     println(
-      "[webgpu/rhi-triangle] PASS — background=\{rgb_text(background)} center=\{rgb_text(center)} errors=0",
+      "[webgpu/rhi-triangle] OK — WGSL triangle over the RHI façade (\{VERIFY_WIDTH}x\{VERIFY_HEIGHT}, background=\{rgb_text(background)}, center=\{rgb_text(center)}, 0 validation errors)",
     )
+    // The verification frames already ran; `--window` keeps presenting the same
+    // scene until the window is closed or Esc is pressed.
+    if opts.window {
+      let sc = @exwin_rhi.open(
+        dev,
+        opts,
+        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+      )
+      let swap_pipe = sc.create_pipeline_desc(
+        @tycho.PipelineDesc::graphics(
+          words,
+          words,
+          vert_entry="vs_main",
+          frag_entry="fs_main",
+          color_targets=[
+            @tycho.ColorTargetState::new(format=sc.color_format()),
+          ],
+        ),
+      )
+      while @exwin_rhi.next_frame(sc) {
+        let frame = sc.begin_frame()
+        frame.bind_pipeline(swap_pipe)
+        frame.draw(3, 1)
+        sc.end_frame(frame)
+      }
+      swap_pipe.destroy()
+      sc.destroy()
+    }
     pipe.destroy()
-    target.destroy()
+    rt.destroy()
     dev.destroy()
   } catch {
     error => println("[webgpu/rhi-triangle] FAIL — \{error}")

@@ -1,0 +1,6 @@
+import {
+  "laplaceliu/tycho_examples/nurbs/cad" @scene,
+}
+
+pkgtype(kind: "executable")
+supported_targets = "native"

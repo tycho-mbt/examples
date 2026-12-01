@@ -1,6 +1,8 @@
 import {
   "laplaceliu/tycho" @tycho,
   "laplaceliu/tycho/app" @app,
+  "laplaceliu/tycho_image" @image,
+  "moonbitlang/core/env" @env,
 }
 
 pkgtype(kind: "executable")

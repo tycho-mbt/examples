@@ -189,12 +189,27 @@ pub fn Options::capture(
   if self.screenshot == "" {
     return
   }
-  let frame = letterbox(width, height, pixels, bgra=bgra)
+  // Android is portrait and host-sized: capture the native frame instead of
+  // letterboxing into the canonical 800x600 (see examples/ANDROID.md). The
+  // NativeActivity bridge sets TYCHO_ANDROID=1; desktop and browser keep the
+  // exact 800x600 contract. (An env flag keeps exwin free of the plat virtual
+  // backend, which low-level example suites do not override.)
+  let android = env_var("TYCHO_ANDROID") == "1"
+  let (out_w, out_h, frame) = if android {
+    let f = if bgra {
+      swap_rb(width, height, pixels)
+    } else {
+      pixels
+    }
+    (width, height, f)
+  } else {
+    (DEFAULT_WIDTH, DEFAULT_HEIGHT, letterbox(width, height, pixels, bgra=bgra))
+  }
   let ok = try {
     @image.save_png_rgba(
       self.screenshot,
-      DEFAULT_WIDTH,
-      DEFAULT_HEIGHT,
+      out_w,
+      out_h,
       Bytes::from_array(frame),
     )
     true
@@ -203,6 +218,28 @@ pub fn Options::capture(
   }
   let status = if ok { "ok" } else { "failed" }
   println("[" + self.name + "] screenshot=" + self.screenshot + " " + status)
+}
+
+///|
+/// Copy `pixels` swapping the red and blue channels (BGRA8 -> RGBA8), keeping
+/// the source size. Used by the Android native-size capture path.
+fn swap_rb(
+  width : Int,
+  height : Int,
+  pixels : FixedArray[Byte],
+) -> FixedArray[Byte] {
+  let n = width * height * 4
+  let out = FixedArray::make(n, (0 : Byte))
+  let lim = if pixels.length() < n { pixels.length() } else { n }
+  let mut i = 0
+  while i + 3 < lim {
+    out[i] = pixels[i + 2]
+    out[i + 1] = pixels[i + 1]
+    out[i + 2] = pixels[i]
+    out[i + 3] = pixels[i + 3]
+    i = i + 4
+  }
+  out
 }
 
 ///|

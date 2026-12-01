@@ -63,6 +63,13 @@ pub async fn run() -> Unit {
 - The offscreen verification canvas is 800x600, and `opts.capture` writes the exact same 800x600
   letterboxed PNG on both native and browser JS (via `tycho_io`).
 
+> **Android exception.** Android phones are portrait, so the 800x600 window/capture
+> contract does **not** apply there: on-screen rendering uses the host surface size
+> (e.g. 1080x2424) and `opts.capture` saves the native frame size instead of letterboxing
+> into 800x600. Offscreen verification keeps each scene's intrinsic size. Every cross-target
+> scene gains a thin `android/` entry (same `@scene.run()`); see [`ANDROID.md`](ANDROID.md).
+> Desktop and browser exports are unchanged.
+
 ## 2. Headless first, window second
 
 An example is a test first and a demo second.

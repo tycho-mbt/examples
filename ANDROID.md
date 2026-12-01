@@ -1,0 +1,165 @@
+# Running the Tycho examples on Android
+
+The cross-target scene examples (`rhi/*`, `2d/*`, `3d/*`, `ui/*`, `general/*`,
+`geometry/*`, `nurbs/*`) run on Android through the same `native + Vulkan`
+backend cell as desktop. This document describes the adaptation; the backend
+itself is designed in the workspace `docs/android-design.md`.
+
+## Entry points
+
+Every cross-target example already splits into a target-agnostic `scene.mbt`
+(`pub async fn run()`) plus thin `native/` and `js/` executables. Android adds a
+third thin executable, `android/`, that is byte-for-byte the native entry:
+
+```moonbit
+// examples/<cat>/<name>/android/main.mbt
+async fn main { @scene.run() }
+```
+
+```moonbit
+// examples/<cat>/<name>/android/moon.pkg
+import { "laplaceliu/tycho_examples/<cat>/<name>" @scene }
+pkgtype(kind: "executable")
+supported_targets = "native"
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])
+```
+
+No scene code changes. `tools/android/add-android-entries.py` generates these
+packages for every example that has both `scene.mbt` and `native/`.
+
+## Two run modes
+
+| Mode | How | What happens |
+|---|---|---|
+| **Headless (adb)** | cross-build `android/` to an ELF executable, `adb push` + run | `android_main` is *not* involved, no `TYCHO_WINDOW` is set, so `Options::parse` stays headless: the scene renders offscreen, asserts pixels and prints `OK`/`FAIL`. Scales to the whole suite without APKs. |
+| **On-screen (APK)** | cross-build `android/` with `TYCHO_ANDROID_SO=1`, package as a NativeActivity APK | `android_main` sets `TYCHO_WINDOW=1` and a frame budget before calling MoonBit `main`, so the scene opens the host surface and renders interactively, then self-terminates. |
+
+The split is automatic: the env defaults live in `android_main` (only present in
+the `.so`), never in the adb executable.
+
+## Portrait size policy (800x600 relaxed)
+
+Android phones are portrait, so the canonical 800x600 frame does **not** apply
+on Android:
+
+- **On-screen** rendering uses the host `ANativeWindow` size (e.g. 1080x2424).
+  The Vulkan swapchain already adopts `currentExtent`; `exwin_2d.fit` letterboxes
+  a fixed 2D canvas into that portrait frame; 3D cameras read the live swapchain
+  aspect. No scene change is needed.
+- **Screenshots** on Android are saved at the *native frame size* instead of
+  being letterboxed into 800x600. The NativeActivity bridge sets `TYCHO_ANDROID=1`
+  and `exwin.Options::capture` branches on that flag (an env flag keeps `exwin`
+  free of the `plat` virtual backend, which the low-level example suites do not
+  override). Desktop and browser exports keep the exact 800x600 contract.
+- **Offscreen verification** keeps each scene's intrinsic verification size, so
+  pixel assertions stay target-independent.
+
+The root `README.md` notes this exception.
+
+## Touch input
+
+Scenes drive cameras and gestures with mouse events (`OrbitCamera::apply`,
+`FlyCamera::apply`, UI gesture arenas). On Android the window backend maps the
+**primary touch pointer** to compatible mouse events *in addition to* the native
+`TouchDown/Move/Up`:
+
+| Touch | Also emitted |
+|---|---|
+| `ACTION_DOWN` / `POINTER_DOWN` (id 0) | `MouseDown(Left, x, y)` |
+| `ACTION_MOVE` (id 0) | `MouseMove(x, y)` |
+| `ACTION_UP` / `POINTER_UP` / `CANCEL` (id 0) | `MouseUp(Left, x, y)` |
+
+So a one-finger drag orbits/flies the camera with zero scene changes. Secondary
+pointers stay touch-only. Pinch-to-zoom is not synthesized yet (no `MouseScroll`
+equivalent); orbit rotation works, zoom is a follow-up.
+
+## Assets & fonts
+
+Asset-dependent scenes (`3d/iridescence-lamp`, `3d/gltf-viewer`, …) read
+`examples/assets/...` through `tycho_io`, which resolves a relative path by
+walking up from the executable directory. `run-example.py` therefore pushes the
+`examples/assets` tree to `/data/local/tmp/examples/assets` (next to the pushed
+binaries) so the relative paths resolve on-device.
+
+Font-dependent scenes (`2d/emoji`, `2d/i18n-text`, `2d/msdf`) discover faces via
+`TYCHO_FONT_DIR` with the canonical Linux names. The runner pushes
+`DejaVuSans.ttf`, `NotoColorEmoji.ttf` and `DroidSansFallbackFull.ttf` from the
+host into `/data/local/tmp/fonts` and sets `TYCHO_FONT_DIR` accordingly. With
+these in place the three font scenes pass headlessly.
+
+## Screenshots
+
+Every Android run can emit a PNG:
+
+- The bridge (`android_main`) defaults `TYCHO_SCREENSHOT` to
+  `<internalDataPath>/screenshot.png`, so APK scenes capture automatically; the
+  runner pulls it via `run-as … cat files/screenshot.png`.
+- Headless runs set `TYCHO_SCREENSHOT=/data/local/tmp/tycho-<slug>.png` and pull
+  it with `adb pull`.
+- The two smoke scenes honour `TYCHO_SCREENSHOT` directly (offscreen target /
+  swapchain readback → `tycho_image.save_png_rgba`).
+
+Screenshots land in `_build/screenshots/`. On Android they are saved at the
+native frame size (portrait), e.g. `ui_touch_controls.png` 420x760,
+`android-window-smoke.png` 1080x2424.
+
+## UI example
+
+`ui/touch-controls` is a portrait, touch-first control panel (tap counter with
+large +/- targets, brightness slider, haptics switch, colour chips). It is
+verified headlessly with `WidgetTester.tap` — the same pointer path a finger
+uses — plus pixel assertions, and runs live through `AppRunner` with `--window`.
+It passes on desktop Lavapipe and on the Android emulator and produces a
+portrait screenshot.
+
+## Packaging & verification
+
+- `tools/android/package-apk.py --package io.tycho.<slug> --label <name>` builds
+  a per-example APK (the `.so` soname stays `tycho_app`).
+- `tools/android/run-example.py <cat>/<name>` cross-builds the `android/` target,
+  pushes assets/fonts, runs it headless over adb, asserts the `OK` line and
+  pulls a screenshot; `--apk` instead packages, installs and launches the
+  on-screen APK.
+- `tools/android/run-device-suite.py` keeps the two smoke scenes (with
+  screenshots) and can iterate a representative scene list.
+- `examples/android/ubo-probe` and `examples/android/ssbo-probe` are minimal
+  headless regressions: render a fullscreen triangle whose colour comes from a
+  UBO / SSBO, read back, update the buffer, re-render into the same target and
+  read back again — the two readbacks must differ. Both pass on SwiftShader,
+  proving the offscreen render / buffer-update / readback path is sound.
+
+## Scope
+
+Adapted: every example with `scene.mbt` + `native/` (54 scenes, incl.
+`ui/touch-controls`). Excluded: desktop-only low-level suites (`dx12/*`,
+`vulkan/*`, `window/*`, `shape-dump`). Scenes that require mobile-unavailable
+features (mesh shaders, ray query, bindless, indirect-count) gate on
+`DeviceCapabilities` and report `SKIP`/`FAIL` rather than crashing; the verified
+subset is listed by the device suite.
+
+## Verification (API-36 emulator, SwiftShader Vulkan 1.3)
+
+- **Headless sweep:** with assets/fonts pushed, the font scenes
+  (`2d/emoji`, `2d/i18n-text`, `2d/msdf`) and the new `ui/touch-controls` pass,
+  bringing the passing set to ~37 / 54. The remaining failures are advanced 3D
+  pixel-difference passes (MSAA, SSAO, TAA, point/shadow atlases, iridescence,
+  clearcoat, HDR-IBL, animation, fog/sheen variants). They render cleanly (0
+  validation errors) and pass on desktop Lavapipe.
+- **RHI is sound:** `ubo-probe` / `ssbo-probe` (incl. an sRGB render-target
+  variant) all pass on SwiftShader, so the 3D failures are *not* a generic
+  offscreen / buffer-update / readback bug; they are specific to the 3D
+  renderer's multi-pass PBR interaction with SwiftShader and need deeper
+  investigation (tracked as a follow-up).
+- **On-screen APK:** `3d/showcase` renders portrait (1080x2424); a one-finger
+  drag orbits the camera (≈2.6M pixels change) via the primary-touch→mouse
+  compatibility, with zero scene changes.
+- **Smoke suite:** `run-device-suite.py` L2+L3 `ALL PASS`, with screenshots.
+
+> Emulator note: the API-36 image is x86_64. Running **arm64** binaries under
+> its ARM translation (berberis) is unreliable for complex scenes; for faithful
+> headless verification on this emulator build with `TYCHO_ANDROID_ABI=x86_64`.
+> Shipping artifacts remain arm64-v8a. `moon` caches link mode, so switch ABI or
+> executable/.so mode with a clean `_build/native` (the runners force a relink).

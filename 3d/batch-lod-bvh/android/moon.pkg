@@ -1,0 +1,11 @@
+import {
+  "laplaceliu/tycho_examples/3d/batch-lod-bvh" @scene,
+}
+
+pkgtype(kind: "executable")
+supported_targets = "native"
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

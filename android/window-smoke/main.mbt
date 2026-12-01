@@ -92,6 +92,26 @@ fn main {
                   "onscreen centre texel: r=\{cr} g=\{cg} b=\{cb2} pixel_check=\{ok}",
                 )
                 verified = true
+                // Optional screenshot of the on-screen frame (TYCHO_SCREENSHOT).
+                match @env.get_env_var("TYCHO_SCREENSHOT") {
+                  Some(path) =>
+                    if path != "" {
+                      let status = try {
+                        @image.save_png_rgba(
+                          path,
+                          sc.width().to_int(),
+                          sc.height().to_int(),
+                          Bytes::from_array(px),
+                          bgra=sc.color_format() == @tycho.TextureFormat::BGRA8,
+                        )
+                        "ok"
+                      } catch {
+                        _ => "failed"
+                      }
+                      println("[android/window-smoke] screenshot=" + path + " " + status)
+                    }
+                  None => ()
+                }
               }
             }
           } catch {

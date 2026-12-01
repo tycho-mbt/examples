@@ -58,6 +58,20 @@ fn main {
     dev.end_commands(cmd2)
     let pc = rt_clear.readback()
     let pt = rt_tri.readback()
+    // Optional screenshot (TYCHO_SCREENSHOT), matching the exwin contract.
+    match @env.get_env_var("TYCHO_SCREENSHOT") {
+      Some(path) =>
+        if path != "" {
+          let status = try {
+            @image.save_png_rgba(path, 64, 64, Bytes::from_array(pt))
+            "ok"
+          } catch {
+            _ => "failed"
+          }
+          println("[android/headless-smoke] screenshot=" + path + " " + status)
+        }
+      None => ()
+    }
     let ci = ((32 * 64) + 32) * 4
     let corner = (pc[0].to_int(), pc[1].to_int(), pc[2].to_int())
     let center = (pt[ci].to_int(), pt[ci + 1].to_int(), pt[ci + 2].to_int())

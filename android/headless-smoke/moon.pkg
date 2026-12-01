@@ -1,0 +1,11 @@
+import {
+  "laplaceliu/tycho" @tycho,
+}
+
+pkgtype(kind: "executable")
+supported_targets = "native"
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

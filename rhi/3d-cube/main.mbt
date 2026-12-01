@@ -23,16 +23,16 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/3d-cube")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI 3D Cube", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI 3D Cube", validation=true, headless=!show_win),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/3d-cube/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/3d-cube/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
 
     // 24 vertices (4 per face, unique normals/colors), CCW winding when viewed from outside
@@ -76,10 +76,10 @@ fn main {
       16, 17, 18, 16, 18, 19,
       20, 21, 22, 20, 22, 23,
     ]
-    let vbuf = dev.create_buffer(verts.length() * 4, @tycho.BufferKind::Vertex)
-    vbuf.upload_floats(verts)
-    let ibuf = dev.create_buffer(indices.length() * 2, @tycho.BufferKind::Index)
-    ibuf.upload_uint16(indices)
+    let vbuf = dev.create_buffer(verts.length() * 4, @rhi.BufferKind::Vertex)
+    vbuf.upload_floats(verts, 0, -1)
+    let ibuf = dev.create_buffer(indices.length() * 2, @rhi.BufferKind::Index)
+    ibuf.upload_uint16(indices, 0, -1)
 
     let mut blocks = 0
     let mut allocs = 0
@@ -88,17 +88,17 @@ fn main {
     let mut is_bgra = false
     if show_win {
       let sc = @exwin_rhi.open(dev, opts, depth=true)
-      is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+      is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
       let pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
-          vertex_formats=[@tycho.VertexFormat::Float3, @tycho.VertexFormat::Float3],
+          vertex_formats=[@rhi.VertexFormat::Float3, @rhi.VertexFormat::Float3],
           push_constant_size=64,
           depth_test=true,
           depth_write=true,
-          cull_mode=@tycho.CullMode::Back,
-          front_face=@tycho.FrontFace::CounterClockwise,
+          cull_mode=@rhi.CullMode::Back,
+          front_face=@rhi.FrontFace::CounterClockwise,
         ),
       )
       while @exwin_rhi.next_frame(sc) {
@@ -111,10 +111,10 @@ fn main {
         let mvp = make_mvp(angle, aspect)
         let cmd = sc.begin_frame()
         cmd.bind_pipeline(pipe)
-        cmd.push_constants_mat4(pipe, mvp)
-        cmd.bind_vertex(0, vbuf)
-        cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
-        cmd.draw_indexed(36)
+        cmd.push_constants_mat4(pipe, mvp, 0)
+        cmd.bind_vertex(0, vbuf, 0)
+        cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+        cmd.draw_indexed(36, 1)
         sc.end_frame(cmd)
         if frames == 0 {
           pixels = sc.readback()
@@ -128,33 +128,33 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
-      let depth_rt = dev.create_depth_texture_format(800, 600, @tycho.TextureFormat::Depth32F)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+      let depth_rt = dev.create_depth_texture_format(800, 600, @rhi.TextureFormat::Depth32F, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
-          vertex_formats=[@tycho.VertexFormat::Float3, @tycho.VertexFormat::Float3],
+          vertex_formats=[@rhi.VertexFormat::Float3, @rhi.VertexFormat::Float3],
           push_constant_size=64,
           depth_test=true,
           depth_write=true,
-          depth_format=@tycho.TextureFormat::Depth32F,
-          cull_mode=@tycho.CullMode::Back,
-          front_face=@tycho.FrontFace::CounterClockwise,
-          color_format=@tycho.TextureFormat::RGBA8,
+          depth_format=@rhi.TextureFormat::Depth32F,
+          cull_mode=@rhi.CullMode::Back,
+          front_face=@rhi.FrontFace::CounterClockwise,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       let mvp0 = make_mvp((0.0 : Float), (800.0 : Float) / (600.0 : Float))
       let cmd = dev.begin_commands()
       cmd.begin_render_pass(
-        [@tycho.RenderTargetDesc::new(rt, clear_color=@tycho.ClearColor::rgba(0.08, 0.08, 0.12, 1.0))],
-        depth=@tycho.DepthTargetDesc::new(depth_rt),
+        [@rhi.RenderTargetDesc::new(rt.id(), clear_color=@rhi.ClearColor::rgba(0.08, 0.08, 0.12, 1.0))],
+        @rhi.DepthTargetDesc::new(depth_rt.id()),
       )
       cmd.bind_pipeline(pipe)
-      cmd.push_constants_mat4(pipe, mvp0)
-      cmd.bind_vertex(0, vbuf)
-      cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
-      cmd.draw_indexed(36)
+      cmd.push_constants_mat4(pipe, mvp0, 0)
+      cmd.bind_vertex(0, vbuf, 0)
+      cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+      cmd.draw_indexed(36, 1)
       cmd.end_render_pass()
       dev.end_commands(cmd)
       pixels = rt.readback()
@@ -163,14 +163,14 @@ fn main {
         let mvp_s = make_mvp((0.55 : Float), (800.0 : Float) / (600.0 : Float))
         let cmd_s = dev.begin_commands()
         cmd_s.begin_render_pass(
-          [@tycho.RenderTargetDesc::new(rt, clear_color=@tycho.ClearColor::rgba(0.08, 0.08, 0.12, 1.0))],
-          depth=@tycho.DepthTargetDesc::new(depth_rt),
+          [@rhi.RenderTargetDesc::new(rt.id(), clear_color=@rhi.ClearColor::rgba(0.08, 0.08, 0.12, 1.0))],
+          @rhi.DepthTargetDesc::new(depth_rt.id()),
         )
         cmd_s.bind_pipeline(pipe)
-        cmd_s.push_constants_mat4(pipe, mvp_s)
-        cmd_s.bind_vertex(0, vbuf)
-        cmd_s.bind_index(ibuf, @tycho.IndexType::Uint16)
-        cmd_s.draw_indexed(36)
+        cmd_s.push_constants_mat4(pipe, mvp_s, 0)
+        cmd_s.bind_vertex(0, vbuf, 0)
+        cmd_s.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+        cmd_s.draw_indexed(36, 1)
         cmd_s.end_render_pass()
         dev.end_commands(cmd_s)
         opts.capture(800, 600, rt.readback())

@@ -55,7 +55,7 @@ fn albedo() -> Bytes {
 fn main {
   let opts = @exwin.Options::parse("dx12/texture")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/texture] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -68,41 +68,39 @@ fn main {
       println("[dx12/texture] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/texture",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let rt = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let tex = dev.create_texture(2, 2, albedo())
     // ClampToEdge keeps the albedo stretched exactly once over the viewport; the
     // default descriptor repeats it, which would tile the 2x2 texels.
     let samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(address=@tycho.AddressMode::ClampToEdge),
+      @rhi.SamplerDesc::new(address=@rhi.AddressMode::ClampToEdge),
     )
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         shader_vs_dxil,
         shader_fs_dxil,
         texture_slots=1,
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
 
     // Renders one frame with `sampler` bound to slot 0 and reads it back.
-    let render = fn(sampler : @tycho.Sampler) -> FixedArray[Byte] raise @tycho.RhiError {
+    let render = fn(sampler : @rhi.Sampler) -> FixedArray[Byte] raise @rhi.RhiError {
       let cmd = dev.begin_commands()
       cmd.begin_render_pass(
         [
-          @tycho.RenderTargetDesc::new(
-            rt,
-            clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
+          @rhi.RenderTargetDesc::new(rt.id(),
+            clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
           ),
-        ],
-      )
+        ], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(pipe)
       cmd.bind_texture(pipe, 0, tex, sampler)
       cmd.draw(3, 1)
@@ -135,11 +133,11 @@ fn main {
     // image the four texels meet, so a linear sampler averages them into a grey
     // while a point sampler returns one pure colour.
     let nearest = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Nearest,
-        min=@tycho.Filter::Nearest,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Nearest,
+        min=@rhi.Filter::Nearest,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
     let px_point = render(nearest)

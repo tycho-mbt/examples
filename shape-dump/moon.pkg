@@ -5,3 +5,8 @@ import {
 }
 
 pkgtype(kind: "executable")
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

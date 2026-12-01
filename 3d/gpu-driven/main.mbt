@@ -11,8 +11,8 @@ fn to_f(i : Int) -> Float {
 ///|
 fn build_field(
   renderer : @t3d.Renderer3D,
-  dev : @tycho.Device,
-) -> (@t3d.Scene, @t3d.CameraId, @tycho.Texture) raise {
+  dev : @rhi.Device,
+) -> (@t3d.Scene, @t3d.CameraId, @rhi.Texture) raise {
   let scene = @t3d.Scene::new()
   let ground_mat = renderer.create_material(
     @t3d.MaterialDesc::pbr(@t3d.srgb(0.20, 0.22, 0.26), metallic=0.0, roughness=0.95),
@@ -100,8 +100,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/gpu-driven")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "3d/gpu-driven",
         validation=true,
         headless=!show_win,
@@ -143,7 +143,7 @@ fn main {
     let (scene_cpu, cam_cpu, env_cpu) = build_field(r_cpu, dev)
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       r_gpu.render_offscreen( rt,scene_gpu, cam_gpu)
       let px_gpu = rt.readback()
       opts.capture(800, 600, px_gpu)

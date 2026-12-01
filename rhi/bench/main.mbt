@@ -6,14 +6,14 @@
 ///|
 fn main {
   try {
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("rhi/bench", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("rhi/bench", validation=true, headless=true),
     )
 
     // 1. SubAllocator stress: 500 interleaved buffer + texture allocations (varying sizes, rolling live window)
     let alloc_t0 = @env.now()
-    let live_bufs : Array[@tycho.Buffer?] = FixedArray::make(8, None) |> Array::from_fixed_array
-    let live_texs : Array[@tycho.Texture?] = FixedArray::make(8, None) |> Array::from_fixed_array
+    let live_bufs : Array[@rhi.Buffer?] = FixedArray::make(8, None) |> Array::from_fixed_array
+    let live_texs : Array[@rhi.Texture?] = FixedArray::make(8, None) |> Array::from_fixed_array
     for i = 0; i < 500; i = i + 1 {
       let slot = i % 8
       match live_bufs[slot] {
@@ -33,12 +33,12 @@ fn main {
       let size = 256 + (i * 127) % 65280
       let b = dev.create_buffer_with(
         size,
-        @tycho.BufferKind::Storage,
-        location=@tycho.MemoryLocation::GpuOnly,
+        @rhi.BufferKind::Storage,
+        @rhi.MemoryLocation::GpuOnly,
       )
       live_bufs[slot] = Some(b)
       let dim = 16 + (i % 4) * 16
-      let t = dev.create_render_target(dim, dim, @tycho.TextureFormat::RGBA8)
+      let t = dev.create_render_target(dim, dim, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       live_texs[slot] = Some(t)
       if i % 64 == 63 {
         dev.wait_idle()
@@ -60,20 +60,20 @@ fn main {
     let alloc_ok = used_after_alloc == (0 : UInt64)
 
     // 2. 500-draw throughput in a single render pass with push constants
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/bench/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/bench/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let rt = dev.create_render_target(64, 64, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(64, 64, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
     let ts = dev.create_timestamp_pool(2)
@@ -81,17 +81,15 @@ fn main {
     let draw_t0 = @env.now()
     let cmd = dev.begin_commands()
     cmd.reset_timestamps(ts)
-    cmd.write_timestamp(ts, 0, at_start=true)
+    cmd.write_timestamp(ts, 0, true)
     cmd.begin_render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::Store,
-          clear_color=@tycho.ClearColor::black(),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::Store,
+          clear_color=@rhi.ClearColor::black(),
         ),
-      ],
-    )
+      ], @rhi.DepthTargetDesc::new(0))
     cmd.set_viewport(0.0, 0.0, 64.0, 64.0)
     cmd.set_scissor(0, 0, 64, 64)
     cmd.bind_pipeline(pipe)
@@ -99,11 +97,11 @@ fn main {
     for i = 0; i < 500; i = i + 1 {
       let g = (Float::from_int(i + 1) / (500.0 : Float))
       pc[1] = g
-      cmd.push_constants_floats(pipe, pc)
+      cmd.push_constants_floats(pipe, pc, 0)
       cmd.draw(6, 1)
     }
     cmd.end_render_pass()
-    cmd.write_timestamp(ts, 1)
+    cmd.write_timestamp(ts, 1, false)
     let draw_record_ms = (@env.now() - draw_t0).to_int()
     dev.end_commands(cmd)
 
@@ -128,10 +126,10 @@ fn main {
       let _ = f
       let tb = dev.create_buffer_with(
         4096,
-        @tycho.BufferKind::Storage,
-        location=@tycho.MemoryLocation::GpuOnly,
+        @rhi.BufferKind::Storage,
+        @rhi.MemoryLocation::GpuOnly,
       )
-      let tt = dev.create_render_target(32, 32, @tycho.TextureFormat::RGBA8)
+      let tt = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let fcmd = dev.begin_commands()
       fcmd.barrier()
       dev.submit_commands(fcmd, fence)

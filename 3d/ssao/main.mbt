@@ -34,8 +34,8 @@ fn compare_ao(
 fn main {
   try {
     let opts = @exwin.Options::parse("3d/ssao")
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/ssao", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/ssao", validation=true, headless=true),
     )
     // SSAO needs a single-sample depth buffer, so this also turns MSAA off.
     let desc = @t3d.RendererDesc::default().with_ssao(true)
@@ -88,7 +88,7 @@ fn main {
     scene.set_position(cam.node(), @tmath.Vec3::new(3.2, 1.6, 3.6))
     scene.look_at(cam.node(), @tmath.Vec3::new(-1.6, -0.2, -2.4))
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
 
     // Reference: AO computed but scaled to zero.
     renderer.set_ssao_intensity(0.0)

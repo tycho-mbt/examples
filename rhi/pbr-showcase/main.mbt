@@ -136,86 +136,86 @@ fn main {
       hdr_test.pixels.length() == 16 &&
       hdr_test.pixels[0] > (3.5 : Float)
 
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("rhi/pbr-showcase", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("rhi/pbr-showcase", validation=true, headless=!show_win),
     )
 
     let (verts, indices, sphere_idx_count) = build_scene_mesh()
     let vbuf = dev.create_buffer_with(
       verts.length() * 4,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
-    vbuf.upload_floats(verts)
+    vbuf.upload_floats(verts, 0, -1)
     let ibuf = dev.create_buffer_with(
       indices.length() * 2,
-      @tycho.BufferKind::Index,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Index,
+      @rhi.MemoryLocation::GpuOnly,
     )
-    ibuf.upload_uint16(indices)
+    ibuf.upload_uint16(indices, 0, -1)
 
     let sun_dir = @dmath.DVec3::new(4.0, 3.6, -2.2).normalize()
     let env_cube = dev.create_cubemap(
       32,
-      @tycho.TextureFormat::RGBA8,
+      @rhi.TextureFormat::RGBA8,
       make_env_cubemap(sun_dir),
     )
     let env_samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
     let shadow_samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToBorder,
-        border_color=@tycho.BorderColor::OpaqueWhite,
-        compare_op=@tycho.CompareOp::LessEqual,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToBorder,
+        border_color=@rhi.BorderColor::OpaqueWhite,
+        compare_op=@rhi.CompareOp::LessEqual,
       ),
     )
     let lin_samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
 
-    let shadow_vert = @tycho.compile_glsl("examples/rhi/pbr-showcase/shadow.vert", @tycho.ShaderStage::Vertex)
-    let sky_vert = @tycho.compile_glsl("examples/rhi/pbr-showcase/skybox.vert", @tycho.ShaderStage::Vertex)
-    let sky_frag = @tycho.compile_glsl("examples/rhi/pbr-showcase/skybox.frag", @tycho.ShaderStage::Fragment)
-    let pbr_vert = @tycho.compile_glsl("examples/rhi/pbr-showcase/pbr.vert", @tycho.ShaderStage::Vertex)
-    let pbr_frag = @tycho.compile_glsl("examples/rhi/pbr-showcase/pbr.frag", @tycho.ShaderStage::Fragment)
-    let fs_vert = @tycho.compile_glsl("examples/rhi/pbr-showcase/fullscreen.vert", @tycho.ShaderStage::Vertex)
-    let be_frag = @tycho.compile_glsl("examples/rhi/pbr-showcase/bloom_extract.frag", @tycho.ShaderStage::Fragment)
-    let bb_frag = @tycho.compile_glsl("examples/rhi/pbr-showcase/bloom_blur.frag", @tycho.ShaderStage::Fragment)
-    let tm_frag = @tycho.compile_glsl("examples/rhi/pbr-showcase/tonemap.frag", @tycho.ShaderStage::Fragment)
+    let shadow_vert = @shader.compile_glsl("examples/rhi/pbr-showcase/shadow.vert", @shader.ShaderStage::Vertex)
+    let sky_vert = @shader.compile_glsl("examples/rhi/pbr-showcase/skybox.vert", @shader.ShaderStage::Vertex)
+    let sky_frag = @shader.compile_glsl("examples/rhi/pbr-showcase/skybox.frag", @shader.ShaderStage::Fragment)
+    let pbr_vert = @shader.compile_glsl("examples/rhi/pbr-showcase/pbr.vert", @shader.ShaderStage::Vertex)
+    let pbr_frag = @shader.compile_glsl("examples/rhi/pbr-showcase/pbr.frag", @shader.ShaderStage::Fragment)
+    let fs_vert = @shader.compile_glsl("examples/rhi/pbr-showcase/fullscreen.vert", @shader.ShaderStage::Vertex)
+    let be_frag = @shader.compile_glsl("examples/rhi/pbr-showcase/bloom_extract.frag", @shader.ShaderStage::Fragment)
+    let bb_frag = @shader.compile_glsl("examples/rhi/pbr-showcase/bloom_blur.frag", @shader.ShaderStage::Fragment)
+    let tm_frag = @shader.compile_glsl("examples/rhi/pbr-showcase/tonemap.frag", @shader.ShaderStage::Fragment)
 
     let mesh_layouts = [
-      @tycho.VertexBufferLayout::new(
+      @rhi.VertexBufferLayout::new(
         32,
         [
-          @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float3, 0),
-          @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float3, 12),
-          @tycho.VertexAttribute::new(2, @tycho.VertexFormat::Float2, 24),
+          @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float3, 0),
+          @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float3, 12),
+          @rhi.VertexAttribute::new(2, @rhi.VertexFormat::Float2, 24),
         ],
       ),
     ]
 
     let shadow_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         shadow_vert,
         [],
         depth_test=true,
         depth_write=true,
-        depth_compare=@tycho.CompareOp::LessEqual,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        depth_compare=@rhi.CompareOp::LessEqual,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         depth_only=true,
         depth_bias=true,
         depth_bias_constant=(1.5 : Float),
@@ -224,47 +224,47 @@ fn main {
       ),
     )
     let sky_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         sky_vert,
         sky_frag,
-        depth_format=@tycho.TextureFormat::Depth32F,
-        color_format=@tycho.TextureFormat::RGBA16F,
+        depth_format=@rhi.TextureFormat::Depth32F,
+        color_format=@rhi.TextureFormat::RGBA16F,
       ),
     )
     let pbr_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         pbr_vert,
         pbr_frag,
         depth_test=true,
         depth_write=true,
-        depth_compare=@tycho.CompareOp::LessEqual,
-        depth_format=@tycho.TextureFormat::Depth32F,
-        cull_mode=@tycho.CullMode::Back,
-        front_face=@tycho.FrontFace::CounterClockwise,
-        color_format=@tycho.TextureFormat::RGBA16F,
+        depth_compare=@rhi.CompareOp::LessEqual,
+        depth_format=@rhi.TextureFormat::Depth32F,
+        cull_mode=@rhi.CullMode::Back,
+        front_face=@rhi.FrontFace::CounterClockwise,
+        color_format=@rhi.TextureFormat::RGBA16F,
         vertex_layouts=mesh_layouts,
       ),
     )
     let bloom_ext_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(fs_vert, be_frag, color_format=@tycho.TextureFormat::RGBA16F),
+      @rhi.PipelineDesc::from_spirv(fs_vert, be_frag, color_format=@rhi.TextureFormat::RGBA16F),
     )
     let bloom_blur_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(fs_vert, bb_frag, color_format=@tycho.TextureFormat::RGBA16F),
+      @rhi.PipelineDesc::from_spirv(fs_vert, bb_frag, color_format=@rhi.TextureFormat::RGBA16F),
     )
     let tm_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(fs_vert, tm_frag, color_format=@tycho.TextureFormat::RGBA8Srgb),
+      @rhi.PipelineDesc::from_spirv(fs_vert, tm_frag, color_format=@rhi.TextureFormat::RGBA8Srgb),
     )
 
-    let shadow_depth = dev.create_depth_texture_format(512, 512, @tycho.TextureFormat::Depth24Stencil8)
-    let hdr_rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA16F)
-    let scene_depth = dev.create_depth_texture_format(800, 600, @tycho.TextureFormat::Depth32F)
-    let bloom_a = dev.create_render_target(400, 300, @tycho.TextureFormat::RGBA16F)
-    let bloom_b = dev.create_render_target(400, 300, @tycho.TextureFormat::RGBA16F)
-    let srgb_rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let shadow_depth = dev.create_depth_texture_format(512, 512, @rhi.TextureFormat::Depth24Stencil8, @rhi.SampleCount::X1)
+    let hdr_rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA16F, @rhi.SampleCount::X1)
+    let scene_depth = dev.create_depth_texture_format(800, 600, @rhi.TextureFormat::Depth32F, @rhi.SampleCount::X1)
+    let bloom_a = dev.create_render_target(400, 300, @rhi.TextureFormat::RGBA16F, @rhi.SampleCount::X1)
+    let bloom_b = dev.create_render_target(400, 300, @rhi.TextureFormat::RGBA16F, @rhi.SampleCount::X1)
+    let srgb_rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
     let ts = dev.create_timestamp_pool(2)
 
-    let scene_ubo = dev.create_buffer(176, @tycho.BufferKind::Uniform)
-    let sky_ubo = dev.create_buffer(80, @tycho.BufferKind::Uniform)
+    let scene_ubo = dev.create_buffer(176, @rhi.BufferKind::Uniform)
+    let sky_ubo = dev.create_buffer(80, @rhi.BufferKind::Uniform)
     // Reused across frames; reset() keeps the write cursor at the start.
     let scene_writer = @tmath.GpuPackWriter::std140(44)
     let sky_writer = @tmath.GpuPackWriter::std140(20)
@@ -303,12 +303,12 @@ fn main {
     ]
 
     let record_scene = fn(
-      cmd : @tycho.CommandBuffer,
+      cmd : @rhi.CommandBuffer,
       cam_pos : @dmath.DVec3,
       yaw : Double,
       pitch : Double,
       measure : Bool,
-    ) raise @tycho.RhiError {
+    ) raise @rhi.RhiError {
       let (sy, cy) = (@math.sin(yaw), @math.cos(yaw))
       let (sp, cp) = (@math.sin(pitch), @math.cos(pitch))
       let fwd = @dmath.DVec3::new(cp * cy, sp, cp * sy)
@@ -341,27 +341,27 @@ fn main {
       scene_writer.push_vec3_padded(cam_pos.to_vec3())
       scene_writer.push_vec3_padded(sun_dir.to_vec3())
       scene_writer.push_vec3_padded(@tmath.Vec3::new(4.6, 4.1, 3.5))
-      scene_ubo.upload_floats(scene_writer.buffer(), count=scene_writer.length())
+      scene_ubo.upload_floats(scene_writer.buffer(), scene_writer.length(), -1)
 
       // std140 SkyUBO { mat4 invRotProj; vec4 sunDir; } = 20 floats
       sky_writer.reset()
       sky_writer.push_mat4(inv_rp.to_mat4())
       sky_writer.push_vec3_padded(sun_dir.to_vec3())
-      sky_ubo.upload_floats(sky_writer.buffer(), count=sky_writer.length())
+      sky_ubo.upload_floats(sky_writer.buffer(), sky_writer.length(), -1)
 
       if measure {
         cmd.reset_timestamps(ts)
-        cmd.write_timestamp(ts, 0, at_start=true)
+        cmd.write_timestamp(ts, 0, true)
       }
 
       // Pass 1: Depth-only Shadow Map
       cmd.begin_render_pass(
         [],
-        depth=@tycho.DepthTargetDesc::new(shadow_depth, load_op=@tycho.LoadOp::Clear, store_op=@tycho.StoreOp::Store),
+        @rhi.DepthTargetDesc::new(shadow_depth.id(), load_op=@rhi.LoadOp::Clear, store_op=@rhi.StoreOp::Store),
       )
       cmd.bind_pipeline(shadow_pipe)
-      cmd.bind_vertex(0, vbuf)
-      cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
+      cmd.bind_vertex(0, vbuf, 0)
+      cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
       let spc = FixedArray::make(20, (0.0 : Float))
       for i = 0; i < 16; i = i + 1 {
         spc[i] = light_vp_f[i]
@@ -373,35 +373,35 @@ fn main {
           spc[17] = (-0.42 : Float)
           spc[18] = zz
           spc[19] = (0.38 : Float)
-          cmd.push_constants_floats(shadow_pipe, spc)
-          cmd.draw_indexed(sphere_idx_count)
+          cmd.push_constants_floats(shadow_pipe, spc, 0)
+          cmd.draw_indexed(sphere_idx_count, 1)
         }
       }
       cmd.end_render_pass()
 
       // Pass 2: Skybox + PBR Forward into RGBA16F
       cmd.begin_render_pass(
-        [@tycho.RenderTargetDesc::new(hdr_rt, clear_color=@tycho.ClearColor::black())],
-        depth=@tycho.DepthTargetDesc::new(scene_depth, load_op=@tycho.LoadOp::Clear, store_op=@tycho.StoreOp::DontCare),
+        [@rhi.RenderTargetDesc::new(hdr_rt.id(), clear_color=@rhi.ClearColor::black())],
+        @rhi.DepthTargetDesc::new(scene_depth.id(), load_op=@rhi.LoadOp::Clear, store_op=@rhi.StoreOp::DontCare),
       )
       cmd.bind_pipeline(sky_pipe)
-      cmd.bind_uniform(sky_pipe, 0, sky_ubo)
+      cmd.bind_uniform(sky_pipe, 0, sky_ubo, 0, -1)
       cmd.bind_texture(sky_pipe, 0, env_cube, env_samp)
       cmd.draw(3, 1)
 
       cmd.bind_pipeline(pbr_pipe)
-      cmd.bind_uniform(pbr_pipe, 0, scene_ubo)
+      cmd.bind_uniform(pbr_pipe, 0, scene_ubo, 0, -1)
       cmd.bind_texture(pbr_pipe, 0, shadow_depth, shadow_samp)
       cmd.bind_texture(pbr_pipe, 1, env_cube, env_samp)
-      cmd.bind_vertex(0, vbuf)
-      cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
+      cmd.bind_vertex(0, vbuf, 0)
+      cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
 
       // Ground plane
       cmd.push_constants_floats(pbr_pipe, [
         (0.0 : Float), (-0.80 : Float), (0.0 : Float), (6.0 : Float),
         (0.3 : Float), (0.3 : Float), (0.35 : Float), (0.0 : Float),
         (0.85 : Float), (-1.0 : Float), (0.0 : Float), (0.0 : Float),
-      ])
+      ], 0)
       cmd.draw_indexed_full(6, 1, sphere_idx_count, 0, 0)
 
       // Back metallic row + Front dielectric row
@@ -411,15 +411,15 @@ fn main {
           col_x[col], (-0.42 : Float), (-0.75 : Float), (0.38 : Float),
           mr, mg, mb, (1.0 : Float),
           roughs[col], (0.0 : Float), (0.0 : Float), (0.0 : Float),
-        ])
-        cmd.draw_indexed(sphere_idx_count)
+        ], 0)
+        cmd.draw_indexed(sphere_idx_count, 1)
         let (dr, dg, db) = diel_colors[col]
         cmd.push_constants_floats(pbr_pipe, [
           col_x[col], (-0.42 : Float), (0.75 : Float), (0.38 : Float),
           dr, dg, db, (0.0 : Float),
           roughs[col], (0.0 : Float), (0.0 : Float), (0.0 : Float),
-        ])
-        cmd.draw_indexed(sphere_idx_count)
+        ], 0)
+        cmd.draw_indexed(sphere_idx_count, 1)
       }
 
       // Emissive light orb for Bloom
@@ -427,33 +427,33 @@ fn main {
         (2.3 : Float), (1.35 : Float), (-1.45 : Float), (0.24 : Float),
         (1.0 : Float), (0.9 : Float), (0.7 : Float), (0.0 : Float),
         (0.2 : Float), (6.0 : Float), (4.6 : Float), (2.4 : Float),
-      ])
-      cmd.draw_indexed(sphere_idx_count)
+      ], 0)
+      cmd.draw_indexed(sphere_idx_count, 1)
       cmd.end_render_pass()
 
       // Pass 3: Bloom extract + separable H/V blur
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(bloom_a, clear_color=@tycho.ClearColor::black())])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(bloom_a.id(), clear_color=@rhi.ClearColor::black())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(bloom_ext_pipe)
       cmd.bind_texture(bloom_ext_pipe, 0, hdr_rt, lin_samp)
       cmd.draw(3, 1)
       cmd.end_render_pass()
 
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(bloom_b, clear_color=@tycho.ClearColor::black())])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(bloom_b.id(), clear_color=@rhi.ClearColor::black())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(bloom_blur_pipe)
       cmd.bind_texture(bloom_blur_pipe, 0, bloom_a, lin_samp)
-      cmd.push_constants_floats(bloom_blur_pipe, [(1.0 / 400.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)])
+      cmd.push_constants_floats(bloom_blur_pipe, [(1.0 / 400.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)], 0)
       cmd.draw(3, 1)
       cmd.end_render_pass()
 
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(bloom_a, clear_color=@tycho.ClearColor::black())])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(bloom_a.id(), clear_color=@rhi.ClearColor::black())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(bloom_blur_pipe)
       cmd.bind_texture(bloom_blur_pipe, 0, bloom_b, lin_samp)
-      cmd.push_constants_floats(bloom_blur_pipe, [(0.0 : Float), (1.0 / 300.0 : Float), (0.0 : Float), (0.0 : Float)])
+      cmd.push_constants_floats(bloom_blur_pipe, [(0.0 : Float), (1.0 / 300.0 : Float), (0.0 : Float), (0.0 : Float)], 0)
       cmd.draw(3, 1)
       cmd.end_render_pass()
 
       // Pass 4: ACES Tone Mapping + Bloom -> RGBA8Srgb
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(srgb_rt, clear_color=@tycho.ClearColor::black())])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(srgb_rt.id(), clear_color=@rhi.ClearColor::black())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(tm_pipe)
       cmd.bind_texture(tm_pipe, 0, hdr_rt, lin_samp)
       cmd.bind_texture(tm_pipe, 1, bloom_a, lin_samp)
@@ -461,7 +461,7 @@ fn main {
       cmd.end_render_pass()
 
       if measure {
-        cmd.write_timestamp(ts, 1)
+        cmd.write_timestamp(ts, 1, false)
       }
     }
 
@@ -511,39 +511,39 @@ fn main {
         }
         for ev in events {
           match ev {
-            @tycho.Event::KeyDown(k, _) => {
+            @plat.Event::KeyDown(k, _) => {
               let (sy, cy) = (@math.sin(yaw), @math.cos(yaw))
               let step = 0.18
-              if k == @tycho.KeyCode::W {
+              if k == @plat.KeyCode::W {
                 cam_pos = @dmath.DVec3::new(cam_pos.x + cy * step, cam_pos.y, cam_pos.z + sy * step)
-              } else if k == @tycho.KeyCode::S {
+              } else if k == @plat.KeyCode::S {
                 cam_pos = @dmath.DVec3::new(cam_pos.x - cy * step, cam_pos.y, cam_pos.z - sy * step)
-              } else if k == @tycho.KeyCode::A {
+              } else if k == @plat.KeyCode::A {
                 cam_pos = @dmath.DVec3::new(cam_pos.x + sy * step, cam_pos.y, cam_pos.z - cy * step)
-              } else if k == @tycho.KeyCode::D {
+              } else if k == @plat.KeyCode::D {
                 cam_pos = @dmath.DVec3::new(cam_pos.x - sy * step, cam_pos.y, cam_pos.z + cy * step)
-              } else if k == @tycho.KeyCode::E {
+              } else if k == @plat.KeyCode::E {
                 cam_pos = @dmath.DVec3::new(cam_pos.x, cam_pos.y + step, cam_pos.z)
-              } else if k == @tycho.KeyCode::Q {
+              } else if k == @plat.KeyCode::Q {
                 cam_pos = @dmath.DVec3::new(cam_pos.x, cam_pos.y - step, cam_pos.z)
-              } else if k == @tycho.KeyCode::Left {
+              } else if k == @plat.KeyCode::Left {
                 yaw = yaw - 0.06
-              } else if k == @tycho.KeyCode::Right {
+              } else if k == @plat.KeyCode::Right {
                 yaw = yaw + 0.06
-              } else if k == @tycho.KeyCode::Up {
+              } else if k == @plat.KeyCode::Up {
                 pitch = if pitch + 0.05 > 1.2 { 1.2 } else { pitch + 0.05 }
-              } else if k == @tycho.KeyCode::Down {
+              } else if k == @plat.KeyCode::Down {
                 pitch = if pitch - 0.05 < -1.2 { -1.2 } else { pitch - 0.05 }
               }
             }
-            @tycho.Event::MouseDown(btn, mx, my) =>
-              if btn == @tycho.MouseButton::Left {
+            @plat.Event::MouseDown(btn, mx, my) =>
+              if btn == @plat.MouseButton::Left {
                 dragging = true
                 last_mx = mx
                 last_my = my
               }
-            @tycho.Event::MouseUp(btn, _, _) => if btn == @tycho.MouseButton::Left { dragging = false }
-            @tycho.Event::MouseMove(mx, my) =>
+            @plat.Event::MouseUp(btn, _, _) => if btn == @plat.MouseButton::Left { dragging = false }
+            @plat.Event::MouseMove(mx, my) =>
               if dragging {
                 yaw = yaw + (mx - last_mx).to_double() * 0.006
                 let np = pitch - (my - last_my).to_double() * 0.006

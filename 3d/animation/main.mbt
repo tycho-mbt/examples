@@ -36,8 +36,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/animation")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/animation", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/animation", validation=true, headless=!show_win),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let scene = @t3d.Scene::new()
@@ -187,7 +187,7 @@ fn main {
     let cam_node = scene.add_camera(cam, transform=orbit.transform())
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       player.seek(0.0)
       player.apply(scene)
       renderer.render_offscreen( rt,scene, cam_node)

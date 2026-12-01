@@ -278,7 +278,7 @@ fn Pilot::steer(self : Pilot, game : Game, boat : Boat) -> (Float, Float) {
 pub fn record_sequence(
   dir : String,
   frames : Int,
-  dev : @tycho.Device,
+  dev : @rhi.Device,
   renderer : @t3d.Renderer3D,
   g2d : @g2d.Renderer2D,
   scene : @t3d.Scene,
@@ -296,7 +296,7 @@ pub fn record_sequence(
   height : Int,
 ) -> Unit raise {
   let dt = RECORD_DT
-  let rt = dev.create_render_target(width, height, @tycho.TextureFormat::RGBA8Srgb)
+  let rt = dev.create_render_target(width, height, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
   boat.reset_pose()
   let _ = game.start_run(GameMode::Day)
   // Golden hour: warm water, long shadows, the lantern starting to glow.
@@ -337,7 +337,7 @@ pub fn record_sequence(
       rt,
       hud,
       clear_color=@g2d.Color::transparent(),
-      load_op=@tycho.LoadOp::Load,
+      load_op=@rhi.LoadOp::Load,
     )
     let px = rt.readback()
     let _ = @shader.save_png(dir + "/frame_" + pad4(frame) + ".png", width, height, px)

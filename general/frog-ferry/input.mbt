@@ -48,13 +48,13 @@ pub fn Input::clear(self : Input) -> Unit {
 }
 
 ///|
-fn set_key(self : Input, key : @tycho.KeyCode, down : Bool) -> Unit {
+fn set_key(self : Input, key : @plat.KeyCode, down : Bool) -> Unit {
   match key {
-    @tycho.KeyCode::W | @tycho.KeyCode::Up => self.up = down
-    @tycho.KeyCode::S | @tycho.KeyCode::Down => self.down = down
-    @tycho.KeyCode::A | @tycho.KeyCode::Left => self.left = down
-    @tycho.KeyCode::D | @tycho.KeyCode::Right => self.right = down
-    @tycho.KeyCode::Space =>
+    @plat.KeyCode::W | @plat.KeyCode::Up => self.up = down
+    @plat.KeyCode::S | @plat.KeyCode::Down => self.down = down
+    @plat.KeyCode::A | @plat.KeyCode::Left => self.left = down
+    @plat.KeyCode::D | @plat.KeyCode::Right => self.right = down
+    @plat.KeyCode::Space =>
       if down {
         self.croak = true
       }
@@ -63,11 +63,11 @@ fn set_key(self : Input, key : @tycho.KeyCode, down : Bool) -> Unit {
 }
 
 ///|
-pub fn Input::handle(self : Input, event : @tycho.Event) -> Unit {
+pub fn Input::handle(self : Input, event : @plat.Event) -> Unit {
   match event {
-    @tycho.Event::KeyDown(key, _) => self.set_key(key, true)
-    @tycho.Event::KeyUp(key, _) => self.set_key(key, false)
-    @tycho.Event::MouseDown(@tycho.MouseButton::Left, x, y) =>
+    @plat.Event::KeyDown(key, _) => self.set_key(key, true)
+    @plat.Event::KeyUp(key, _) => self.set_key(key, false)
+    @plat.Event::MouseDown(@plat.MouseButton::Left, x, y) =>
       if self.enabled && !self.pointer_active {
         self.pointer_active = true
         self.origin_x = fi(x)
@@ -75,14 +75,14 @@ pub fn Input::handle(self : Input, event : @tycho.Event) -> Unit {
         self.curr_x = self.origin_x
         self.curr_y = self.origin_y
       }
-    @tycho.Event::MouseMove(x, y) =>
+    @plat.Event::MouseMove(x, y) =>
       if self.pointer_active {
         self.curr_x = fi(x)
         self.curr_y = fi(y)
       }
-    @tycho.Event::MouseUp(@tycho.MouseButton::Left, _, _) =>
+    @plat.Event::MouseUp(@plat.MouseButton::Left, _, _) =>
       self.pointer_active = false
-    @tycho.Event::MouseScroll(_, dy) =>
+    @plat.Event::MouseScroll(_, dy) =>
       if self.enabled {
         self.wheel = self.wheel + fi(dy)
       }

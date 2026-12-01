@@ -1,5 +1,10 @@
 import {
-  "laplaceliu/tycho" @tycho,
+  "laplaceliu/tycho/rhi" @rhi,
   "laplaceliu/tycho_2d" @g2d,
   "laplaceliu/tycho_vulkan_examples/exwin" @exwin,
 }
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

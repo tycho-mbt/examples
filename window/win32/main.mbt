@@ -6,13 +6,13 @@
 // stays green.
 
 ///|
-fn present_n(sc : @tycho.Swapchain, n : Int) -> FixedArray[Byte] raise @tycho.RhiError {
+fn present_n(sc : @rhi.Swapchain, n : Int) -> FixedArray[Byte] raise @rhi.RhiError {
   let mut px : FixedArray[Byte] = []
   for i = 0; i < n; i = i + 1 {
     let _ = i
     let _ = sc.poll_events()
     let cmd = sc.begin_frame_commands()
-    cmd.begin_swapchain_pass(sc)
+    cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
     cmd.end_swapchain_pass()
     sc.end_frame(cmd)
     px = sc.readback()
@@ -48,16 +48,16 @@ fn main {
       return
     }
 
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("window/win32", validation=true, headless=false),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("window/win32", validation=true, headless=false),
     )
     let sc = @exwin_rhi.open(
       dev,
       opts,
-      clear_color=@tycho.ClearColor::rgba(0.15, 0.55, 0.85, 1.0),
-      present_mode=@tycho.PresentMode::Mailbox,
+      clear_color=@rhi.ClearColor::rgba(0.15, 0.55, 0.85, 1.0),
+      present_mode=@rhi.PresentMode::Mailbox,
     ) catch {
-      @tycho.RhiError::SwapchainFailed(msg) => {
+      @rhi.RhiError::BackendFailed(msg) => {
         dev.destroy()
         println("[window/win32] SKIP — \{msg}")
         return
@@ -70,11 +70,11 @@ fn main {
 
     sc.set_title("window/win32 (Win32 surface + swapchain)")
     let scale = sc.content_scale()
-    sc.set_cursor_mode(@tycho.CursorMode::Hidden)
-    sc.set_cursor_mode(@tycho.CursorMode::Locked)
-    sc.set_cursor_mode(@tycho.CursorMode::Normal)
-    sc.set_cursor_shape(@tycho.CursorShape::Pointer)
-    sc.set_cursor_shape(@tycho.CursorShape::Default)
+    sc.set_cursor_mode(@plat.CursorMode::Hidden)
+    sc.set_cursor_mode(@plat.CursorMode::Locked)
+    sc.set_cursor_mode(@plat.CursorMode::Normal)
+    sc.set_cursor_shape(@plat.CursorShape::Pointer)
+    sc.set_cursor_shape(@plat.CursorShape::Default)
 
     // Win32 clipboard round-trip (OpenClipboard / SetClipboardData path).
     let prev_clip = sc.clipboard_text()
@@ -87,7 +87,7 @@ fn main {
     frames = frames + 2
     let w0 = sc.width()
     let h0 = sc.height()
-    let bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+    let bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
     let (r, g, b) = center_rgb(px, w0, h0, bgra)
     let pixel_ok = px.length() == w0 * h0 * 4 && r >= 0 && r < 80 && g > 100 && b > 180
 
@@ -130,7 +130,7 @@ fn main {
         w2,
         h2,
         px,
-        bgra=sc.color_format() == @tycho.TextureFormat::BGRA8,
+        bgra=sc.color_format() == @rhi.TextureFormat::BGRA8,
       )
     }
 

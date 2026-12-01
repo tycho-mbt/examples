@@ -37,7 +37,7 @@ fn near(rgb : (Int, Int, Int), r : Int, g : Int, b : Int, tolerance : Int) -> Bo
 fn main {
   let opts = @exwin.Options::parse("dx12/advanced")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/advanced] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -55,31 +55,31 @@ fn main {
       println("[dx12/advanced] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/advanced",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let rt = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         shader_vs_dxil,
         shader_fs_dxil,
         push_constant_size=16,
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
-    let clear = @tycho.ClearColor::rgba(0.05, 0.05, 0.1, 1.0)
+    let clear = @rhi.ClearColor::rgba(0.05, 0.05, 0.1, 1.0)
     let tint : FixedArray[Float] = [(0.2 : Float), (0.6 : Float), (0.9 : Float), (1.0 : Float)]
 
     // 1. Push constants: the tint exists only in the root constants block.
     let cmd = dev.begin_commands()
-    cmd.begin_render_pass([@tycho.RenderTargetDesc::new(rt, clear_color=clear)])
+    cmd.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id(), clear_color=clear)], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
-    cmd.push_constants_floats(pipe, tint)
+    cmd.push_constants_floats(pipe, tint, 0)
     cmd.draw(3, 1)
     cmd.end_render_pass()
     dev.end_commands(cmd)
@@ -90,17 +90,17 @@ fn main {
 
     // 2. GPU-side count: the same draw args, first with count 0 (nothing must be
     //    drawn), then with count 1.
-    let args = dev.create_buffer(16, @tycho.BufferKind::Indirect)
-    args.upload_uint32([(3 : UInt32), (1 : UInt32), (0 : UInt32), (0 : UInt32)])
-    let counts = dev.create_buffer(4, @tycho.BufferKind::Indirect)
+    let args = dev.create_buffer(16, @rhi.BufferKind::Indirect)
+    args.upload_uint32([(3 : UInt32), (1 : UInt32), (0 : UInt32), (0 : UInt32)], 0, -1)
+    let counts = dev.create_buffer(4, @rhi.BufferKind::Indirect)
     let mut count_ok = true
     for expected in [0, 1] {
-      counts.upload_uint32([expected.reinterpret_as_uint()])
+      counts.upload_uint32([expected.reinterpret_as_uint()], 0, -1)
       let pass = dev.begin_commands()
-      pass.begin_render_pass([@tycho.RenderTargetDesc::new(rt, clear_color=clear)])
+      pass.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id(), clear_color=clear)], @rhi.DepthTargetDesc::new(0))
       pass.bind_pipeline(pipe)
-      pass.push_constants_floats(pipe, tint)
-      pass.draw_indirect_count(args, counts, 1)
+      pass.push_constants_floats(pipe, tint, 0)
+      pass.draw_indirect_count(args, counts, 1, 0, 0, 16)
       pass.end_render_pass()
       dev.end_commands(pass)
       let px = rt.readback()
@@ -114,11 +114,11 @@ fn main {
     }
 
     // 3. Storage buffer written by compute, read back through a staging copy.
-    let cpipe = dev.create_compute_pipeline(shader_cs_dxil, 0, 1)
-    let sbuf = dev.create_buffer(STORAGE_FLOATS * 4, @tycho.BufferKind::Storage)
+    let cpipe = dev.create_compute_pipeline(shader_cs_dxil, 0, 1, 0, 0, 0)
+    let sbuf = dev.create_buffer(STORAGE_FLOATS * 4, @rhi.BufferKind::Storage)
     let ccmd = dev.begin_commands()
     ccmd.bind_pipeline(cpipe)
-    ccmd.bind_storage(cpipe, 0, sbuf)
+    ccmd.bind_storage(cpipe, 0, sbuf, 0, -1)
     ccmd.dispatch(1, 1, 1)
     dev.end_commands(ccmd)
     let raw = sbuf.download()

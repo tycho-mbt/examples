@@ -89,46 +89,44 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/rhi-triangle")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/rhi-triangle] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
-    let words = @tycho.wgsl_words(triangle_wgsl)
+    let words = @wgpu.wgsl_words(triangle_wgsl)
     // One WGSL source drives both stages, like the SPIR-V examples.
-    let desc = @tycho.PipelineDesc::graphics(
+    let desc = @rhi.PipelineDesc::graphics(
       words,
       words,
       vert_entry="vs_main",
       frag_entry="fs_main",
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     )
     let rt = dev.create_render_target(
       VERIFY_WIDTH,
       VERIFY_HEIGHT,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(desc)
     let cmd = dev.begin_commands()
     cmd.render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
         ),
       ],
-      fn(pass : @tycho.RenderPass) {
+      fn(pass : @rhi.RenderPass) {
         pass.bind_pipeline(pipe)
         pass.draw(3, 1)
       },
@@ -163,16 +161,16 @@ fn main {
       let sc = @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           words,
           words,
           vert_entry="vs_main",
           frag_entry="fs_main",
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )

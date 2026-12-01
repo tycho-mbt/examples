@@ -78,8 +78,8 @@ fn main {
     // visible triangle, so the port keeps the topology and shrinks the field.
     let instances : Int = 4096
     let side : Int = 64
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "3d/batch-lod-bvh",
         validation=true,
         headless=!show_win,
@@ -175,7 +175,7 @@ fn main {
     let cam_node = scene.add_camera(cam, transform=orbit.transform())
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       renderer.render_offscreen(rt, scene, cam_node)
       let first = rt.readback()
       let st = renderer.stats()
@@ -313,7 +313,7 @@ fn main {
             scene.set_transform(cam_node.node(), orbit.transform())
           }
           match ev {
-            @tycho.Event::MouseMove(mx, my) => {
+            @plat.Event::MouseMove(mx, my) => {
               let hit = renderer.pick_pixels(
                 scene,
                 cam_node,

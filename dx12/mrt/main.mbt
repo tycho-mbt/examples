@@ -56,7 +56,7 @@ fn solid(r : Int, g : Int, b : Int) -> Bytes {
 fn main {
   let opts = @exwin.Options::parse("dx12/mrt")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/mrt] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -65,42 +65,40 @@ fn main {
       println("[dx12/mrt] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/mrt",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let rt_linear = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
-    let rt_srgb = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8Srgb)
+    let rt_linear = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+    let rt_srgb = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
     let tex_a = dev.create_texture(2, 2, solid(A_R, A_G, A_B))
     let tex_b = dev.create_texture(2, 2, solid(128, 128, 128))
     let samp = dev.create_sampler()
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         shader_vs_dxil,
         shader_fs_dxil,
         texture_slots=2,
         color_formats=[
-          @tycho.TextureFormat::RGBA8,
-          @tycho.TextureFormat::RGBA8Srgb,
+          @rhi.TextureFormat::RGBA8,
+          @rhi.TextureFormat::RGBA8Srgb,
         ],
       ),
     )
 
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        rt_linear,
-        clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
+      @rhi.RenderTargetDesc::new(rt_linear.id(),
+        clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
       ),
-      @tycho.RenderTargetDesc::new(
-        rt_srgb,
-        clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
+      @rhi.RenderTargetDesc::new(rt_srgb.id(),
+        clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
     cmd.bind_texture(pipe, 0, tex_a, samp)
     cmd.bind_texture(pipe, 1, tex_b, samp)

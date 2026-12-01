@@ -11,16 +11,16 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/sampler")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI Sampler", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI Sampler", validation=true, headless=!show_win),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/sampler/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/sampler/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let checker : Bytes = Bytes::from_array([
       0, 0, 0, 255, 255, 255, 255, 255,
@@ -28,17 +28,17 @@ fn main {
     ])
     let tex = dev.create_texture(2, 2, checker)
     let nearest = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Nearest,
-        min=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Nearest,
+        min=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
     let linear = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
     let mut g_nearest = 0
@@ -46,7 +46,7 @@ fn main {
     if show_win {
       let sc = @exwin_rhi.open(dev, opts)
       let pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::new(vert, frag, texture_slots=1),
+        @rhi.PipelineDesc::new(vert, frag, texture_slots=1),
       )
       for phase = 0; phase < 2; phase = phase + 1 {
         let samp = if phase == 0 { nearest } else { linear }
@@ -74,19 +74,19 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
           texture_slots=1,
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       for phase = 0; phase < 2; phase = phase + 1 {
         let samp = if phase == 0 { nearest } else { linear }
         let cmd = dev.begin_commands()
-        cmd.begin_render_pass([@tycho.RenderTargetDesc::new(rt)])
+        cmd.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id())], @rhi.DepthTargetDesc::new(0))
         cmd.bind_pipeline(pipe)
         cmd.bind_texture(pipe, 0, tex, samp)
         cmd.draw(6, 1)

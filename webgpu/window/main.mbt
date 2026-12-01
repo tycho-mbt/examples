@@ -58,14 +58,14 @@ fn pixel(
   w : Int,
   x : Int,
   y : Int,
-  format : @tycho.TextureFormat,
+  format : @rhi.TextureFormat,
 ) -> (Int, Int, Int) {
   let i = (y * w + x) * 4
   if i + 3 >= px.length() {
     return (-1, -1, -1)
   }
   match format {
-    @tycho.TextureFormat::BGRA8 | @tycho.TextureFormat::BGRA8Srgb =>
+    @rhi.TextureFormat::BGRA8 | @rhi.TextureFormat::BGRA8Srgb =>
       (px[i + 2].to_int(), px[i + 1].to_int(), px[i].to_int())
     _ => (px[i].to_int(), px[i + 1].to_int(), px[i + 2].to_int())
   }
@@ -92,18 +92,18 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 }
 
 ///|
-fn format_text(format : @tycho.TextureFormat) -> String {
+fn format_text(format : @rhi.TextureFormat) -> String {
   match format {
-    @tycho.TextureFormat::RGBA8 => "RGBA8"
-    @tycho.TextureFormat::BGRA8 => "BGRA8"
-    @tycho.TextureFormat::RGBA8Srgb => "RGBA8Srgb"
-    @tycho.TextureFormat::BGRA8Srgb => "BGRA8Srgb"
-    @tycho.TextureFormat::RGBA16F => "RGBA16F"
-    @tycho.TextureFormat::RG16F => "RG16F"
-    @tycho.TextureFormat::R8 => "R8"
-    @tycho.TextureFormat::RGBA32F => "RGBA32F"
-    @tycho.TextureFormat::Depth32F => "Depth32F"
-    @tycho.TextureFormat::Depth24Stencil8 => "Depth24Stencil8"
+    @rhi.TextureFormat::RGBA8 => "RGBA8"
+    @rhi.TextureFormat::BGRA8 => "BGRA8"
+    @rhi.TextureFormat::RGBA8Srgb => "RGBA8Srgb"
+    @rhi.TextureFormat::BGRA8Srgb => "BGRA8Srgb"
+    @rhi.TextureFormat::RGBA16F => "RGBA16F"
+    @rhi.TextureFormat::RG16F => "RG16F"
+    @rhi.TextureFormat::R8 => "R8"
+    @rhi.TextureFormat::RGBA32F => "RGBA32F"
+    @rhi.TextureFormat::Depth32F => "Depth32F"
+    @rhi.TextureFormat::Depth24Stencil8 => "Depth24Stencil8"
   }
 }
 
@@ -111,18 +111,18 @@ fn format_text(format : @tycho.TextureFormat) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/window")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/window] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=false,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
     // Presentation is the subject, so the swapchain is required either way.
@@ -130,25 +130,25 @@ fn main {
       @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
     } catch {
-      @tycho.RhiError::SwapchainFailed(_) => {
+      @rhi.RhiError::BackendFailed(_) => {
         println("[webgpu/window] SKIP — this host refuses a WebGPU presentation surface")
         dev.destroy()
         return
       }
       error => raise error
     }
-    let words = @tycho.wgsl_words(triangle_wgsl)
+    let words = @wgpu.wgsl_words(triangle_wgsl)
     let pipe = sc.create_pipeline_desc(
-      @tycho.PipelineDesc::graphics(
+      @rhi.PipelineDesc::graphics(
         words,
         words,
         vert_entry="vs_main",
         frag_entry="fs_main",
         color_targets=[
-          @tycho.ColorTargetState::new(format=sc.color_format()),
+          @rhi.ColorTargetState::new(format=sc.color_format()),
         ],
       ),
     )

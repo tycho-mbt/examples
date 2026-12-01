@@ -20,15 +20,15 @@
 /// own scene setup (the 2D examples need `Depth24Stencil8` and their own clear
 /// colour, the 3D ones the default).
 pub fn open(
-  dev : @tycho.Device,
+  dev : @rhi.Device,
   opts : @exwin.Options,
   depth? : Bool = false,
-  depth_format? : @tycho.TextureFormat = @tycho.TextureFormat::Depth32F,
-  clear_color? : @tycho.ClearColor = @tycho.ClearColor::black(),
-  present_mode? : @tycho.PresentMode = @tycho.PresentMode::Fifo,
-) -> @tycho.Swapchain raise @tycho.RhiError {
+  depth_format? : @rhi.TextureFormat = @rhi.TextureFormat::Depth32F,
+  clear_color? : @rhi.ClearColor = @rhi.ClearColor::black(),
+  present_mode? : @rhi.PresentMode = @rhi.PresentMode::Fifo,
+) -> @rhi.Swapchain raise @rhi.RhiError {
   dev.create_swapchain_desc(
-    @tycho.SwapchainDesc::new(
+    @rhi.SwapchainDesc::new(
       opts.name,
       opts.width,
       opts.height,
@@ -47,13 +47,13 @@ pub fn open(
 /// Returns the events for loops that drive a camera, hover state or IME with
 /// them, plus `true` once the window was closed or Esc was pressed — the two
 /// quit conditions every example should honour.
-pub fn poll(sc : @tycho.Swapchain) -> (Array[@tycho.Event], Bool) {
+pub fn poll(sc : @rhi.Swapchain) -> (Array[@plat.Event], Bool) {
   let mut quit = sc.should_close()
   let events = sc.poll_events()
   for ev in events {
     match ev {
-      @tycho.Event::CloseRequested => quit = true
-      @tycho.Event::KeyDown(k, _) => if k == @tycho.KeyCode::Escape { quit = true }
+      @plat.Event::CloseRequested => quit = true
+      @plat.Event::KeyDown(k, _) => if k == @plat.KeyCode::Escape { quit = true }
       _ => ()
     }
   }
@@ -65,7 +65,7 @@ pub fn poll(sc : @tycho.Swapchain) -> (Array[@tycho.Event], Bool) {
 /// quit, otherwise swallows the events and resizes the swapchain to the window.
 ///
 /// Use `poll` instead when the loop body needs the events (camera, hover).
-pub fn next_frame(sc : @tycho.Swapchain) -> Bool {
+pub fn next_frame(sc : @rhi.Swapchain) -> Bool {
   let (_, quit) = poll(sc)
   if quit {
     return false
@@ -83,11 +83,11 @@ pub fn next_frame(sc : @tycho.Swapchain) -> Bool {
 ///|
 /// Save the frame just read back from `sc` when `--screenshot` was given,
 /// picking the byte order from the swapchain format.
-pub fn capture(opts : @exwin.Options, sc : @tycho.Swapchain, pixels : FixedArray[Byte]) -> Unit {
+pub fn capture(opts : @exwin.Options, sc : @rhi.Swapchain, pixels : FixedArray[Byte]) -> Unit {
   opts.capture(
     sc.width().to_int(),
     sc.height().to_int(),
     pixels,
-    bgra=sc.color_format() == @tycho.TextureFormat::BGRA8,
+    bgra=sc.color_format() == @rhi.TextureFormat::BGRA8,
   )
 }

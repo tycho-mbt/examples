@@ -82,8 +82,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("general/3d-hud")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("general/3d-hud", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("general/3d-hud", validation=true, headless=!show_win),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let g2d = @g2d.Renderer2D::new(dev)
@@ -147,14 +147,14 @@ fn main {
     let hud = build_hud()
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       renderer.render_offscreen(rt, scene, cam_node)
       let base = rt.readback()
       g2d.render_offscreen(
         rt,
         hud,
         clear_color=@g2d.Color::transparent(),
-        load_op=@tycho.LoadOp::Load,
+        load_op=@rhi.LoadOp::Load,
       )
       let mixed = rt.readback()
 

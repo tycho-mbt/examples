@@ -29,8 +29,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/ray-shadow")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/ray-shadow", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/ray-shadow", validation=true, headless=!show_win),
     )
     // No shadow maps: every sun shadow must come from the ray query.
     let desc : @t3d.RendererDesc = {
@@ -106,7 +106,7 @@ fn main {
 
     if !show_win {
       let rt_ok = renderer.ray_shadows_supported()
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       renderer.render_offscreen( rt,scene, cam_node)
       let px_rt = rt.readback()
 

@@ -6,8 +6,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/msaa-offscreen")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI MSAA Offscreen",
         validation=true,
         headless=!show_win,
@@ -17,43 +17,42 @@ fn main {
     let msaa_tex = dev.create_render_target(
       800,
       600,
-      @tycho.TextureFormat::RGBA8,
-      samples=@tycho.SampleCount::X4,
+      @rhi.TextureFormat::RGBA8,
+      @rhi.SampleCount::X4,
     )
     let resolve_tex = dev.create_render_target(
       800,
       600,
-      @tycho.TextureFormat::RGBA8,
-      samples=@tycho.SampleCount::X1,
+      @rhi.TextureFormat::RGBA8,
+      @rhi.SampleCount::X1,
     )
 
-    let tri_vert = @tycho.compile_glsl(
+    let tri_vert = @shader.compile_glsl(
       "examples/rhi/msaa-offscreen/tri.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let tri_frag = @tycho.compile_glsl(
+    let tri_frag = @shader.compile_glsl(
       "examples/rhi/msaa-offscreen/tri.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let off_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         tri_vert,
         tri_frag,
-        samples=@tycho.SampleCount::X4,
-        color_format=@tycho.TextureFormat::RGBA8,
+        samples=@rhi.SampleCount::X4,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
 
     let off_cmd = dev.begin_commands()
     off_cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        msaa_tex,
-        load_op=@tycho.LoadOp::Clear,
-        store_op=@tycho.StoreOp::DontCare,
-        clear_color=@tycho.ClearColor::black(),
-        resolve_texture=resolve_tex,
+      @rhi.RenderTargetDesc::new(msaa_tex.id(),
+        load_op=@rhi.LoadOp::Clear,
+        store_op=@rhi.StoreOp::DontCare,
+        clear_color=@rhi.ClearColor::black(),
+        resolve_texture=resolve_tex.id(),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     off_cmd.bind_pipeline(off_pipe)
     off_cmd.draw(3, 1)
     off_cmd.end_render_pass()

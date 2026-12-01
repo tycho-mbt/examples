@@ -25,7 +25,7 @@ fn pixel(px : FixedArray[Byte], x : Int, y : Int) -> (Int, Int, Int) {
 fn main {
   let opts = @exwin.Options::parse("dx12/rayquery")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/rayquery] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -54,12 +54,12 @@ fn main {
       println("[dx12/rayquery] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/rayquery",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
     if !dev.capabilities().supports_ray_query {
@@ -74,23 +74,24 @@ fn main {
     ]
     let vbuf = dev.create_buffer_with(
       verts.length() * 4,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::CpuToGpu,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::CpuToGpu,
     )
-    vbuf.upload_floats(verts)
+    vbuf.upload_floats(verts, 0, -1)
 
     let blas = dev.create_blas([
-      @tycho.RayGeometryDesc::new(vbuf, 3, vertex_stride=12, is_opaque=true),
+      @rhi.RayGeometryDesc::new(vbuf.id(), 3, vertex_stride=12, is_opaque=true),
     ])
-    let tlas = dev.create_tlas([@tycho.RayInstanceDesc::new(blas)])
+    let tlas = dev.create_tlas([@rhi.RayInstanceDesc::new(blas.id())])
 
-    let tex = dev.create_storage_texture(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let tex = dev.create_storage_texture(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8)
     let pipe = dev.create_compute_pipeline(
       dx12_rayquery_cs,
       0,
       0,
-      storage_image_slots=1,
-      accel_slots=1,
+      1,
+      1,
+      0,
     )
 
     let cmd = dev.begin_commands()

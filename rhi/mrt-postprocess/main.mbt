@@ -25,8 +25,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/mrt-postprocess")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI MRT Deferred",
         validation=true,
         headless=!show_win,
@@ -36,48 +36,46 @@ fn main {
     let albedo_rt = dev.create_render_target(
       256,
       256,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let normal_rt = dev.create_render_target(
       256,
       256,
-      @tycho.TextureFormat::RGBA8,
-    )
-    let depth_rt = dev.create_depth_texture(256, 256)
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+    let depth_rt = dev.create_depth_texture(256, 256, @rhi.SampleCount::X1)
     let ts = dev.create_timestamp_pool(2)
 
-    let gvert = @tycho.compile_glsl(
+    let gvert = @shader.compile_glsl(
       "examples/rhi/mrt-postprocess/gbuffer.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let gfrag = @tycho.compile_glsl(
+    let gfrag = @shader.compile_glsl(
       "examples/rhi/mrt-postprocess/gbuffer.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     // Auto-reflects 3 vertex inputs (Float3 pos, Float3 normal, Float3 color),
     // 64B push constant, and 2 MRT RGBA8 color targets!
-    let gbuf_desc = @tycho.PipelineDesc::from_spirv(
+    let gbuf_desc = @rhi.PipelineDesc::from_spirv(
       gvert,
       gfrag,
       depth_test=true,
       depth_write=true,
-      cull_mode=@tycho.CullMode::Back,
-      front_face=@tycho.FrontFace::CounterClockwise,
+      cull_mode=@rhi.CullMode::Back,
+      front_face=@rhi.FrontFace::CounterClockwise,
     )
     let mrt_refl_ok = gbuf_desc.vertex_formats.length() == 3 &&
       gbuf_desc.push_constant_size == 64 &&
       gbuf_desc.color_targets.length() == 2
     let gbuf_pipe = dev.create_graphics_pipeline(gbuf_desc)
 
-    let cvert = @tycho.compile_glsl(
+    let cvert = @shader.compile_glsl(
       "examples/rhi/mrt-postprocess/composite.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let cfrag = @tycho.compile_glsl(
+    let cfrag = @shader.compile_glsl(
       "examples/rhi/mrt-postprocess/composite.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let comp_desc = @tycho.PipelineDesc::from_spirv(cvert, cfrag)
+    let comp_desc = @rhi.PipelineDesc::from_spirv(cvert, cfrag)
     let comp_refl_ok = comp_desc.texture_slots == 2 &&
       comp_desc.texture_bindings.length() == 2 &&
       comp_desc.texture_bindings[0] == 0 &&
@@ -115,10 +113,10 @@ fn main {
       0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 8, 10, 11, 12, 13, 14, 12, 14,
       15, 16, 17, 18, 16, 18, 19, 20, 21, 22, 20, 22, 23,
     ]
-    let vbuf = dev.create_buffer(verts.length() * 4, @tycho.BufferKind::Vertex)
-    vbuf.upload_floats(verts)
-    let ibuf = dev.create_buffer(indices.length() * 2, @tycho.BufferKind::Index)
-    ibuf.upload_uint16(indices)
+    let vbuf = dev.create_buffer(verts.length() * 4, @rhi.BufferKind::Vertex)
+    vbuf.upload_floats(verts, 0, -1)
+    let ibuf = dev.create_buffer(indices.length() * 2, @rhi.BufferKind::Index)
+    ibuf.upload_uint16(indices, 0, -1)
 
     // Pass 1 + Pass 2 in a single command buffer per frame (no mid-frame vkQueueWaitIdle)
     let mvp0 = make_mvp((0.0 : Float), (1.0 : Float))
@@ -128,7 +126,7 @@ fn main {
     let mut is_bgra = false
     if show_win {
       let sc = @exwin_rhi.open(dev, opts)
-      is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+      is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
       let comp_pipe = sc.create_pipeline_desc(comp_desc)
       while @exwin_rhi.next_frame(sc) {
         let angle : Float = if frames == 0 {
@@ -140,31 +138,29 @@ fn main {
         let cmd = sc.begin_frame_commands()
         if frames == 0 {
           cmd.reset_timestamps(ts)
-          cmd.write_timestamp(ts, 0, at_start=true)
+          cmd.write_timestamp(ts, 0, true)
         }
         cmd.begin_render_pass(
           [
-            @tycho.RenderTargetDesc::new(
-              albedo_rt,
-              clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
+            @rhi.RenderTargetDesc::new(albedo_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
             ),
-            @tycho.RenderTargetDesc::new(
-              normal_rt,
-              clear_color=@tycho.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
+            @rhi.RenderTargetDesc::new(normal_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
             ),
           ],
-          depth=@tycho.DepthTargetDesc::new(depth_rt),
+          @rhi.DepthTargetDesc::new(depth_rt.id()),
         )
         cmd.bind_pipeline(gbuf_pipe)
-        cmd.push_constants_mat4(gbuf_pipe, mvp)
-        cmd.bind_vertex(0, vbuf)
-        cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
-        cmd.draw_indexed(36)
+        cmd.push_constants_mat4(gbuf_pipe, mvp, 0)
+        cmd.bind_vertex(0, vbuf, 0)
+        cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+        cmd.draw_indexed(36, 1)
         cmd.end_render_pass()
         if frames == 0 {
-          cmd.write_timestamp(ts, 1)
+          cmd.write_timestamp(ts, 1, false)
         }
-        cmd.begin_swapchain_pass(sc)
+        cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
         cmd.bind_pipeline(comp_pipe)
         cmd.bind_texture(comp_pipe, 0, albedo_rt, samp)
         cmd.bind_texture(comp_pipe, 1, normal_rt, samp)
@@ -184,39 +180,36 @@ fn main {
       let final_rt = dev.create_render_target(
         800,
         600,
-        @tycho.TextureFormat::RGBA8,
-      )
+        @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let comp_pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::from_spirv(
+        @rhi.PipelineDesc::from_spirv(
           cvert,
           cfrag,
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       let cmd = dev.begin_commands()
       cmd.reset_timestamps(ts)
-      cmd.write_timestamp(ts, 0, at_start=true)
+      cmd.write_timestamp(ts, 0, true)
       cmd.begin_render_pass(
         [
-          @tycho.RenderTargetDesc::new(
-            albedo_rt,
-            clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
+          @rhi.RenderTargetDesc::new(albedo_rt.id(),
+            clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
           ),
-          @tycho.RenderTargetDesc::new(
-            normal_rt,
-            clear_color=@tycho.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
+          @rhi.RenderTargetDesc::new(normal_rt.id(),
+            clear_color=@rhi.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
           ),
         ],
-        depth=@tycho.DepthTargetDesc::new(depth_rt),
+        @rhi.DepthTargetDesc::new(depth_rt.id()),
       )
       cmd.bind_pipeline(gbuf_pipe)
-      cmd.push_constants_mat4(gbuf_pipe, mvp0)
-      cmd.bind_vertex(0, vbuf)
-      cmd.bind_index(ibuf, @tycho.IndexType::Uint16)
-      cmd.draw_indexed(36)
+      cmd.push_constants_mat4(gbuf_pipe, mvp0, 0)
+      cmd.bind_vertex(0, vbuf, 0)
+      cmd.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+      cmd.draw_indexed(36, 1)
       cmd.end_render_pass()
-      cmd.write_timestamp(ts, 1)
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(final_rt)])
+      cmd.write_timestamp(ts, 1, false)
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(final_rt.id())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(comp_pipe)
       cmd.bind_texture(comp_pipe, 0, albedo_rt, samp)
       cmd.bind_texture(comp_pipe, 1, normal_rt, samp)
@@ -231,24 +224,22 @@ fn main {
         let cmd_s = dev.begin_commands()
         cmd_s.begin_render_pass(
           [
-            @tycho.RenderTargetDesc::new(
-              albedo_rt,
-              clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
+            @rhi.RenderTargetDesc::new(albedo_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
             ),
-            @tycho.RenderTargetDesc::new(
-              normal_rt,
-              clear_color=@tycho.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
+            @rhi.RenderTargetDesc::new(normal_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
             ),
           ],
-          depth=@tycho.DepthTargetDesc::new(depth_rt),
+          @rhi.DepthTargetDesc::new(depth_rt.id()),
         )
         cmd_s.bind_pipeline(gbuf_pipe)
-        cmd_s.push_constants_mat4(gbuf_pipe, mvp_s)
-        cmd_s.bind_vertex(0, vbuf)
-        cmd_s.bind_index(ibuf, @tycho.IndexType::Uint16)
-        cmd_s.draw_indexed(36)
+        cmd_s.push_constants_mat4(gbuf_pipe, mvp_s, 0)
+        cmd_s.bind_vertex(0, vbuf, 0)
+        cmd_s.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+        cmd_s.draw_indexed(36, 1)
         cmd_s.end_render_pass()
-        cmd_s.begin_render_pass([@tycho.RenderTargetDesc::new(final_rt)])
+        cmd_s.begin_render_pass([@rhi.RenderTargetDesc::new(final_rt.id())], @rhi.DepthTargetDesc::new(0))
         cmd_s.bind_pipeline(comp_pipe)
         cmd_s.bind_texture(comp_pipe, 0, albedo_rt, samp)
         cmd_s.bind_texture(comp_pipe, 1, normal_rt, samp)
@@ -260,22 +251,20 @@ fn main {
         let cmd_r = dev.begin_commands()
         cmd_r.begin_render_pass(
           [
-            @tycho.RenderTargetDesc::new(
-              albedo_rt,
-              clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
+            @rhi.RenderTargetDesc::new(albedo_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 0.0),
             ),
-            @tycho.RenderTargetDesc::new(
-              normal_rt,
-              clear_color=@tycho.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
+            @rhi.RenderTargetDesc::new(normal_rt.id(),
+              clear_color=@rhi.ClearColor::rgba(0.5, 0.5, 0.5, 1.0),
             ),
           ],
-          depth=@tycho.DepthTargetDesc::new(depth_rt),
+          @rhi.DepthTargetDesc::new(depth_rt.id()),
         )
         cmd_r.bind_pipeline(gbuf_pipe)
-        cmd_r.push_constants_mat4(gbuf_pipe, mvp0)
-        cmd_r.bind_vertex(0, vbuf)
-        cmd_r.bind_index(ibuf, @tycho.IndexType::Uint16)
-        cmd_r.draw_indexed(36)
+        cmd_r.push_constants_mat4(gbuf_pipe, mvp0, 0)
+        cmd_r.bind_vertex(0, vbuf, 0)
+        cmd_r.bind_index(ibuf, @rhi.IndexType::Uint16, 0)
+        cmd_r.draw_indexed(36, 1)
         cmd_r.end_render_pass()
         dev.end_commands(cmd_r)
       }

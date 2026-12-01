@@ -27,92 +27,92 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/pipeline-instancing")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Instancing",
         validation=true,
         headless=!show_win,
       ),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/pipeline-instancing/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/pipeline-instancing/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
 
     let layouts = [
-      @tycho.VertexBufferLayout::new(
+      @rhi.VertexBufferLayout::new(
         12,
-        [@tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float3, 0)],
-        step_mode=@tycho.VertexStepMode::Vertex,
+        [@rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float3, 0)],
+        step_mode=@rhi.VertexStepMode::Vertex,
       ),
-      @tycho.VertexBufferLayout::new(
+      @rhi.VertexBufferLayout::new(
         24,
         [
-          @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float2, 0),
-          @tycho.VertexAttribute::new(2, @tycho.VertexFormat::Float4, 8),
+          @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float2, 0),
+          @rhi.VertexAttribute::new(2, @rhi.VertexFormat::Float4, 8),
         ],
-        step_mode=@tycho.VertexStepMode::Instance,
+        step_mode=@rhi.VertexStepMode::Instance,
       ),
     ]
 
     let add_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        blend_mode=@tycho.BlendMode::Additive,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Additive,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
     let line_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        topology=@tycho.PrimitiveTopology::LineList,
-        color_format=@tycho.TextureFormat::RGBA8,
+        topology=@rhi.PrimitiveTopology::LineList,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
     let alpha_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        blend_mode=@tycho.BlendMode::Alpha,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Alpha,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
     let premul_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        blend_mode=@tycho.BlendMode::Premultiplied,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Premultiplied,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
     let mult_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        blend_mode=@tycho.BlendMode::Multiply,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Multiply,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
     let revz_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
         depth_test=true,
         depth_write=true,
-        depth_compare=@tycho.CompareOp::GreaterEqual,
-        depth_format=@tycho.TextureFormat::Depth32F,
-        color_format=@tycho.TextureFormat::RGBA8,
+        depth_compare=@rhi.CompareOp::GreaterEqual,
+        depth_format=@rhi.TextureFormat::Depth32F,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )
@@ -120,8 +120,8 @@ fn main {
     // Pass 1: instanced triangles (Additive) + white horizontal line at y=-0.85 (LineList)
     let vbuf = dev.create_buffer_with(
       36,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     vbuf.upload_floats([
       (-0.35 : Float),
@@ -133,11 +133,11 @@ fn main {
       (0.0 : Float),
       (0.35 : Float),
       (0.5 : Float),
-    ])
+    ], 0, -1)
     let ibuf = dev.create_buffer_with(
       72,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     ibuf.upload_floats([
       (-0.5 : Float),
@@ -158,11 +158,11 @@ fn main {
       (0.8 : Float),
       (0.0 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
     let line_vbuf = dev.create_buffer_with(
       24,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     line_vbuf.upload_floats([
       (-0.7 : Float),
@@ -171,11 +171,11 @@ fn main {
       (0.7 : Float),
       (-0.85 : Float),
       (0.0 : Float),
-    ])
+    ], 0, -1)
     let line_ibuf = dev.create_buffer_with(
       24,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     line_ibuf.upload_floats([
       (0.0 : Float),
@@ -184,13 +184,13 @@ fn main {
       (1.0 : Float),
       (1.0 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
 
     // Quad geometry in [-0.28, +0.28] x [-0.8, +0.8] (6 vertices)
     let quad_vbuf = dev.create_buffer_with(
       72,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     quad_vbuf.upload_floats([
       (-0.28 : Float),
@@ -211,11 +211,11 @@ fn main {
       (-0.28 : Float),
       (0.8 : Float),
       (0.0 : Float),
-    ])
+    ], 0, -1)
     let blend_ibuf = dev.create_buffer_with(
       72,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     // dst = (0.8, 0.4, 0.2):
     //   0 Alpha:         src=(0.0, 0.0, 1.0, 0.5) -> (0.4, 0.2, 0.6) ~ (102, 51, 153)
@@ -240,13 +240,13 @@ fn main {
       (1.0 : Float),
       (0.5 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
 
     // Reversed-Z full-screen quads: near at z=0.8 (green) then far at z=0.3 (red)
     let revz_vbuf = dev.create_buffer_with(
       144,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     revz_vbuf.upload_floats([
       (-0.8 : Float),
@@ -285,11 +285,11 @@ fn main {
       (-0.8 : Float),
       (0.8 : Float),
       (0.3 : Float),
-    ])
+    ], 0, -1)
     let revz_ibuf = dev.create_buffer_with(
       48,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     revz_ibuf.upload_floats([
       (0.0 : Float),
@@ -304,82 +304,74 @@ fn main {
       (0.0 : Float),
       (0.0 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let rt_blend = dev.create_render_target(
       180,
       60,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let rt_revz = dev.create_render_target(
       100,
       100,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let depth_revz = dev.create_depth_texture_format(
       100,
       100,
-      @tycho.TextureFormat::Depth32F,
-    )
+      @rhi.TextureFormat::Depth32F, @rhi.SampleCount::X1)
 
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        rt,
-        clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
+      @rhi.RenderTargetDesc::new(rt.id(),
+        clear_color=@rhi.ClearColor::rgba(0.0, 0.0, 0.0, 1.0),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(add_pipe)
-    cmd.bind_vertex(0, vbuf)
-    cmd.bind_vertex(1, ibuf)
+    cmd.bind_vertex(0, vbuf, 0)
+    cmd.bind_vertex(1, ibuf, 0)
     cmd.draw(3, 3)
     cmd.bind_pipeline(line_pipe)
-    cmd.bind_vertex(0, line_vbuf)
-    cmd.bind_vertex(1, line_ibuf)
+    cmd.bind_vertex(0, line_vbuf, 0)
+    cmd.bind_vertex(1, line_ibuf, 0)
     cmd.draw(2, 1)
     cmd.end_render_pass()
 
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        rt_blend,
-        clear_color=@tycho.ClearColor::rgba(0.8, 0.4, 0.2, 1.0),
+      @rhi.RenderTargetDesc::new(rt_blend.id(),
+        clear_color=@rhi.ClearColor::rgba(0.8, 0.4, 0.2, 1.0),
       ),
-    ])
-    cmd.bind_vertex(0, quad_vbuf)
+    ], @rhi.DepthTargetDesc::new(0))
+    cmd.bind_vertex(0, quad_vbuf, 0)
     cmd.bind_pipeline(alpha_pipe)
-    cmd.bind_vertex(1, blend_ibuf, offset=0)
+    cmd.bind_vertex(1, blend_ibuf, 0)
     cmd.draw(6, 1)
     cmd.bind_pipeline(premul_pipe)
-    cmd.bind_vertex(1, blend_ibuf, offset=24)
+    cmd.bind_vertex(1, blend_ibuf, 24)
     cmd.draw(6, 1)
     cmd.bind_pipeline(mult_pipe)
-    cmd.bind_vertex(1, blend_ibuf, offset=48)
+    cmd.bind_vertex(1, blend_ibuf, 48)
     cmd.draw(6, 1)
     cmd.end_render_pass()
 
     cmd.begin_render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt_revz,
-          clear_color=@tycho.ClearColor::black(),
+        @rhi.RenderTargetDesc::new(rt_revz.id(),
+          clear_color=@rhi.ClearColor::black(),
         ),
       ],
-      depth=
-        @tycho.DepthTargetDesc::new(
-          depth_revz,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::DontCare,
+      @rhi.DepthTargetDesc::new(depth_revz.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::DontCare,
           clear_depth=(0.0 : Float),
         )
       ,
     )
     cmd.bind_pipeline(revz_pipe)
-    cmd.bind_vertex(0, revz_vbuf, offset=0)
-    cmd.bind_vertex(1, revz_ibuf, offset=0)
+    cmd.bind_vertex(0, revz_vbuf, 0)
+    cmd.bind_vertex(1, revz_ibuf, 0)
     cmd.draw(6, 1)
-    cmd.bind_vertex(0, revz_vbuf, offset=72)
-    cmd.bind_vertex(1, revz_ibuf, offset=24)
+    cmd.bind_vertex(0, revz_vbuf, 72)
+    cmd.bind_vertex(1, revz_ibuf, 24)
     cmd.draw(6, 1)
     cmd.end_render_pass()
     dev.end_commands(cmd)
@@ -424,8 +416,8 @@ fn main {
     let cache_bytes = dev.pipeline_cache_data()
     let cache_ok = cache_bytes.length() > 0
 
-    let dev2 = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev2 = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Cache Warm",
         validation=true,
         headless=true,
@@ -433,11 +425,11 @@ fn main {
       ),
     )
     let warm_pipe = dev2.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        blend_mode=@tycho.BlendMode::Additive,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Additive,
+        color_format=@rhi.TextureFormat::RGBA8,
         vertex_layouts=layouts,
       ),
     )

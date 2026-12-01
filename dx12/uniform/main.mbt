@@ -34,7 +34,7 @@ fn main {
   let h = opts.height
   let show_win = opts.window
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/uniform] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -51,30 +51,30 @@ fn main {
       return
     }
 
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/uniform",
         validation=true,
         headless=false,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
     let sc = @exwin_rhi.open(
       dev,
       opts,
-      clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+      clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
     )
     // One uniform slot -> root CBV 0 in the DX12 root signature.
     let pipe = sc.create_pipeline(shader_vs_dxil, shader_fs_dxil, 1)
-    let ubo = dev.create_buffer(16, @tycho.BufferKind::Uniform)
-    ubo.upload_floats([TINT_R, TINT_G, TINT_B, (1.0 : Float)])
+    let ubo = dev.create_buffer(16, @rhi.BufferKind::Uniform)
+    ubo.upload_floats([TINT_R, TINT_G, TINT_B, (1.0 : Float)], 0, -1)
 
     let mut frames = 0
     let mut px : FixedArray[Byte] = []
     for i = 0; i < 3; i = i + 1 {
       let cmd = sc.begin_frame()
       cmd.bind_pipeline(pipe)
-      cmd.bind_uniform(pipe, 0, ubo)
+      cmd.bind_uniform(pipe, 0, ubo, 0, -1)
       cmd.draw(3, 1)
       sc.end_frame(cmd)
       if i == 0 {
@@ -87,7 +87,7 @@ fn main {
       while @exwin_rhi.next_frame(sc) {
         let cmd = sc.begin_frame()
         cmd.bind_pipeline(pipe)
-        cmd.bind_uniform(pipe, 0, ubo)
+        cmd.bind_uniform(pipe, 0, ubo, 0, -1)
         cmd.draw(3, 1)
         sc.end_frame(cmd)
         frames = frames + 1

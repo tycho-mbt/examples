@@ -191,8 +191,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/shadow-hdr")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Shadow HDR",
         validation=true,
         headless=!show_win,
@@ -208,10 +208,10 @@ fn main {
     })
     let vbuf = dev.create_buffer_with(
       obj_floats.length() * 4,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
-    vbuf.upload_floats(vbuf_arr)
+    vbuf.upload_floats(vbuf_arr, 0, -1)
 
     let bmp = @image.load_image("examples/assets/checker16.bmp")
     let bmp_px = bmp.data
@@ -227,7 +227,7 @@ fn main {
       16,
       16,
       2,
-      @tycho.TextureFormat::RGBA8,
+      @rhi.TextureFormat::RGBA8,
       layer_bytes,
     )
     // Patch center 8x8 region (4..12, 4..12) on layer 1 with bright green
@@ -241,45 +241,45 @@ fn main {
         (20 : Byte)
       }
     })
-    tex_array.upload_subregion(4, 4, 8, 8, green_patch, layer=1)
+    tex_array.upload_subregion(4, 4, 8, 8, green_patch, 1, 0)
 
     let obj_layouts = [
-      @tycho.VertexBufferLayout::new(32, [
-        @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float3, 0),
-        @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float2, 12),
-        @tycho.VertexAttribute::new(2, @tycho.VertexFormat::Float3, 20),
+      @rhi.VertexBufferLayout::new(32, [
+        @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float3, 0),
+        @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float2, 12),
+        @rhi.VertexAttribute::new(2, @rhi.VertexFormat::Float3, 20),
       ]),
     ]
 
-    let shadow_vert = @tycho.compile_glsl(
+    let shadow_vert = @shader.compile_glsl(
       "examples/rhi/shadow-hdr/shadow.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let lit_vert = @tycho.compile_glsl(
+    let lit_vert = @shader.compile_glsl(
       "examples/rhi/shadow-hdr/lit.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let lit_frag = @tycho.compile_glsl(
+    let lit_frag = @shader.compile_glsl(
       "examples/rhi/shadow-hdr/lit.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let tm_vert = @tycho.compile_glsl(
+    let tm_vert = @shader.compile_glsl(
       "examples/rhi/shadow-hdr/tonemap.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let tm_frag = @tycho.compile_glsl(
+    let tm_frag = @shader.compile_glsl(
       "examples/rhi/shadow-hdr/tonemap.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
 
     let shadow_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         shadow_vert,
         [],
         depth_test=true,
         depth_write=true,
-        depth_compare=@tycho.CompareOp::LessEqual,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        depth_compare=@rhi.CompareOp::LessEqual,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         depth_only=true,
         depth_bias=true,
         depth_bias_constant=(1.5 : Float),
@@ -288,62 +288,58 @@ fn main {
       ),
     )
     let lit_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         lit_vert,
         lit_frag,
         depth_test=true,
         depth_write=true,
-        depth_compare=@tycho.CompareOp::LessEqual,
-        depth_format=@tycho.TextureFormat::Depth32F,
-        color_format=@tycho.TextureFormat::RGBA16F,
+        depth_compare=@rhi.CompareOp::LessEqual,
+        depth_format=@rhi.TextureFormat::Depth32F,
+        color_format=@rhi.TextureFormat::RGBA16F,
         vertex_layouts=obj_layouts,
       ),
     )
     let tm_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         tm_vert,
         tm_frag,
-        color_format=@tycho.TextureFormat::RGBA8Srgb,
+        color_format=@rhi.TextureFormat::RGBA8Srgb,
       ),
     )
 
     let shadow_depth = dev.create_depth_texture_format(
       512,
       512,
-      @tycho.TextureFormat::Depth24Stencil8,
-    )
+      @rhi.TextureFormat::Depth24Stencil8, @rhi.SampleCount::X1)
     let hdr_rt = dev.create_render_target(
       800,
       600,
-      @tycho.TextureFormat::RGBA16F,
-    )
+      @rhi.TextureFormat::RGBA16F, @rhi.SampleCount::X1)
     let scene_depth = dev.create_depth_texture_format(
       800,
       600,
-      @tycho.TextureFormat::Depth32F,
-    )
+      @rhi.TextureFormat::Depth32F, @rhi.SampleCount::X1)
     let srgb_rt = dev.create_render_target(
       800,
       600,
-      @tycho.TextureFormat::RGBA8Srgb,
-    )
+      @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
 
     let shadow_samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToBorder,
-        border_color=@tycho.BorderColor::OpaqueWhite,
-        compare_op=@tycho.CompareOp::LessEqual,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToBorder,
+        border_color=@rhi.BorderColor::OpaqueWhite,
+        compare_op=@rhi.CompareOp::LessEqual,
       ),
     )
     let color_samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Nearest,
-        min=@tycho.Filter::Nearest,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::Repeat,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Nearest,
+        min=@rhi.Filter::Nearest,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::Repeat,
       ),
     )
 
@@ -381,60 +377,54 @@ fn main {
     scene_writer.push_mat4(light_vp.to_mat4())
     scene_writer.push_vec3_padded(ldir.to_vec3())
 
-    let scene_ubo = dev.create_buffer(144, @tycho.BufferKind::Uniform)
-    scene_ubo.upload_floats(scene_writer.buffer(), count=scene_writer.length())
+    let scene_ubo = dev.create_buffer(144, @rhi.BufferKind::Uniform)
+    scene_ubo.upload_floats(scene_writer.buffer(), scene_writer.length(), -1)
 
     let cmd = dev.begin_commands()
     // Pass 1: Depth-only shadow map into Depth24Stencil8
     cmd.begin_render_pass(
       [],
-      depth=
-        @tycho.DepthTargetDesc::new(
-          shadow_depth,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::Store,
+      @rhi.DepthTargetDesc::new(shadow_depth.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::Store,
           clear_depth=(1.0 : Float),
         )
       ,
     )
     cmd.bind_pipeline(shadow_pipe)
-    cmd.bind_vertex(0, vbuf)
-    cmd.push_constants_mat4(shadow_pipe, light_vp.to_mat4())
+    cmd.bind_vertex(0, vbuf, 0)
+    cmd.push_constants_mat4(shadow_pipe, light_vp.to_mat4(), 0)
     cmd.draw(vertex_count, 1)
     cmd.end_render_pass()
 
     // Pass 2: HDR forward lighting into RGBA16F
     cmd.begin_render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          hdr_rt,
-          clear_color=@tycho.ClearColor::rgba(0.02, 0.02, 0.04, 1.0),
+        @rhi.RenderTargetDesc::new(hdr_rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.02, 0.02, 0.04, 1.0),
         ),
       ],
-      depth=
-        @tycho.DepthTargetDesc::new(
-          scene_depth,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::DontCare,
+      @rhi.DepthTargetDesc::new(scene_depth.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::DontCare,
           clear_depth=(1.0 : Float),
         )
       ,
     )
     cmd.bind_pipeline(lit_pipe)
-    cmd.bind_uniform(lit_pipe, 0, scene_ubo)
+    cmd.bind_uniform(lit_pipe, 0, scene_ubo, 0, -1)
     cmd.bind_texture(lit_pipe, 0, shadow_depth, shadow_samp)
     cmd.bind_texture(lit_pipe, 1, tex_array, color_samp)
-    cmd.bind_vertex(0, vbuf)
+    cmd.bind_vertex(0, vbuf, 0)
     cmd.draw(vertex_count, 1)
     cmd.end_render_pass()
 
     // Pass 3: Tone map HDR -> RGBA8Srgb
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        srgb_rt,
-        clear_color=@tycho.ClearColor::black(),
+      @rhi.RenderTargetDesc::new(srgb_rt.id(),
+        clear_color=@rhi.ClearColor::black(),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(tm_pipe)
     cmd.bind_texture(tm_pipe, 0, hdr_rt, color_samp)
     cmd.draw(3, 1)

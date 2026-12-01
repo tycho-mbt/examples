@@ -21,16 +21,16 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/triangle")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI Triangle", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI Triangle", validation=true, headless=!show_win),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/triangle/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/triangle/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let mut pixels = 0
     let mut frames = 0
@@ -52,20 +52,20 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       // Grouped pipeline state + scoped render pass: the pass closes itself even
       // if the callback fails.
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           vert,
           frag,
           color_targets=[
-            @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+            @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
           ],
         ),
       )
       let cmd = dev.begin_commands()
-      cmd.render_pass([@tycho.RenderTargetDesc::new(rt)], fn(pass) {
+      cmd.render_pass([@rhi.RenderTargetDesc::new(rt.id())], fn(pass) {
         pass.bind_pipeline(pipe)
         pass.draw(3, 1)
       })

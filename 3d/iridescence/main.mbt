@@ -49,8 +49,8 @@ fn chroma_shift(a : FixedArray[Byte], b : FixedArray[Byte]) -> Int {
 fn main {
   try {
     let opts = @exwin.Options::parse("3d/iridescence")
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/iridescence", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/iridescence", validation=true, headless=true),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let scene = @t3d.Scene::new()
@@ -87,7 +87,7 @@ fn main {
     scene.set_position(cam.node(), @tmath.Vec3::new(0.0, 0.7, 5.2))
     scene.look_at(cam.node(), @tmath.Vec3::new(0.0, 0.0, 0.0))
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
     let handle = match scene.mesh_of(ball) {
       Some(inst) => inst.material
       None => {

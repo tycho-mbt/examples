@@ -114,8 +114,8 @@ fn main {
         return
       }
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "2d/msdf",
         validation=true,
         headless=!show_win,
@@ -125,7 +125,7 @@ fn main {
     let h = 600
     let bg = @g2d.Color::from_rgba8(16, 20, 30)
     let renderer = @g2d.Renderer2D::new(dev)
-    let rt = dev.create_render_target(w, h, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     renderer.set_msdf_min_size((8.0 : Float))
 
     let scales : Array[Float] = [0.5, 1.0, 2.0, 4.0]
@@ -176,7 +176,7 @@ fn main {
         dev,
         opts,
         depth=true,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         clear_color=bg.to_clear_color(),
       )
       while @exwin_rhi.next_frame(sc) {

@@ -2,12 +2,12 @@
 package "laplaceliu/tycho_vulkan_examples/general/frog-ferry"
 
 import {
-  "laplaceliu/tycho",
+  "laplaceliu/tycho/plat",
+  "laplaceliu/tycho/rhi",
   "laplaceliu/tycho_2d",
   "laplaceliu/tycho_3d",
   "laplaceliu/tycho_geometry",
   "laplaceliu/tycho_math",
-  "laplaceliu/tycho_window",
 }
 
 // Values
@@ -95,7 +95,7 @@ pub fn record_dir() -> String
 
 pub fn record_frames() -> Int32
 
-pub fn record_sequence(String, Int32, @tycho.Device, @tycho_3d.Renderer3D, @tycho_2d.Renderer2D, @tycho_3d.Scene, Theme, Game, Boat, PondData, Ripples, PadField, Wildlife, CameraRig, @tycho_3d.CustomShader, @tycho_3d.CustomShader, Int32, Int32) -> Unit raise
+pub fn record_sequence(String, Int32, @rhi.Device, @tycho_3d.Renderer3D, @tycho_2d.Renderer2D, @tycho_3d.Scene, Theme, Game, Boat, PondData, Ripples, PadField, Wildlife, CameraRig, @tycho_3d.CustomShader, @tycho_3d.CustomShader, Int32, Int32) -> Unit raise
 
 pub fn sample_floor_height(Float, Float) -> Float
 
@@ -450,7 +450,7 @@ pub struct Input {
   mut wheel : Float
 }
 pub fn Input::clear(Self) -> Unit
-pub fn Input::handle(Self, @tycho_window.Event) -> Unit
+pub fn Input::handle(Self, @plat.Event) -> Unit
 pub fn Input::new() -> Self
 pub fn Input::sample(Self) -> (Float, Float)
 pub fn Input::take_croak(Self) -> Bool
@@ -505,7 +505,7 @@ pub struct Ripples {
   mut prev : FixedArray[Float]
   damp : FixedArray[Float]
   bytes : FixedArray[Byte]
-  texture : @tycho.Texture
+  texture : @rhi.Texture
   queue : Array[(Float, Float, Float, Float)]
   mut accumulator : Float
   mut sim_time : Float
@@ -513,7 +513,7 @@ pub struct Ripples {
 }
 pub fn Ripples::destroy(Self) -> Unit
 pub fn Ripples::disturb(Self, Float, Float, Float, Float) -> Unit
-pub fn Ripples::new(@tycho.Device) -> Self raise
+pub fn Ripples::new(@rhi.Device) -> Self raise
 pub fn Ripples::reset(Self) -> Unit
 pub fn Ripples::update(Self, Float) -> Unit
 

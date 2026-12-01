@@ -33,7 +33,7 @@ fn main {
   let h = opts.height
   let show_win = opts.window
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/rhi-triangle] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -44,18 +44,18 @@ fn main {
       println("[dx12/rhi-triangle] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/rhi-triangle",
         validation=true,
         headless=false,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
     let sc = @exwin_rhi.open(
       dev,
       opts,
-      clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+      clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
     )
     let pipe = sc.create_pipeline(dx12_rhi_vs, dx12_rhi_ps, 0)
 

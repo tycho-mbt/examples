@@ -52,7 +52,7 @@ fn vertex_data() -> FixedArray[Float] {
 fn main {
   let opts = @exwin.Options::parse("dx12/indirect")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/indirect] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -67,55 +67,53 @@ fn main {
       println("[dx12/indirect] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/indirect",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let rt = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         shader_vs_dxil,
         shader_fs_dxil,
         vertex_formats=[
-          @tycho.VertexFormat::Float3,
-          @tycho.VertexFormat::Float4,
+          @rhi.VertexFormat::Float3,
+          @rhi.VertexFormat::Float4,
         ],
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
-    let vbuf = dev.create_buffer(VERTEX_BYTES, @tycho.BufferKind::Vertex)
-    vbuf.upload_floats(vertex_data())
-    let ibuf = dev.create_buffer(INDEX_BYTES, @tycho.BufferKind::Index)
+    let vbuf = dev.create_buffer(VERTEX_BYTES, @rhi.BufferKind::Vertex)
+    vbuf.upload_floats(vertex_data(), 0, -1)
+    let ibuf = dev.create_buffer(INDEX_BYTES, @rhi.BufferKind::Index)
     ibuf.upload_uint32([
       (0 : UInt32), (1 : UInt32), (2 : UInt32), (0 : UInt32), (2 : UInt32), (3 : UInt32),
-    ])
+    ], 0, -1)
     // VkDrawIndexedIndirectCommand == D3D12_DRAW_INDEXED_ARGUMENTS.
-    let args = dev.create_buffer(20, @tycho.BufferKind::Indirect)
+    let args = dev.create_buffer(20, @rhi.BufferKind::Indirect)
     args.upload_uint32([
       (6 : UInt32), (1 : UInt32), (0 : UInt32), (0 : UInt32), (0 : UInt32),
-    ])
+    ], 0, -1)
     let pool = dev.create_timestamp_pool(2)
 
     let cmd = dev.begin_commands()
-    cmd.write_timestamp(pool, 0)
+    cmd.write_timestamp(pool, 0, false)
     cmd.begin_render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
         ),
-      ],
-    )
+      ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
-    cmd.bind_vertex(0, vbuf)
-    cmd.bind_index(ibuf, @tycho.IndexType::Uint32)
-    cmd.draw_indexed_indirect(args, 1)
+    cmd.bind_vertex(0, vbuf, 0)
+    cmd.bind_index(ibuf, @rhi.IndexType::Uint32, 0)
+    cmd.draw_indexed_indirect(args, 1, 0, 0)
     cmd.end_render_pass()
-    cmd.write_timestamp(pool, 1)
+    cmd.write_timestamp(pool, 1, false)
     dev.end_commands(cmd)
     let px = rt.readback()
     opts.capture(WIDTH, HEIGHT, px)
@@ -157,7 +155,7 @@ fn main {
     try {
       dev.end_commands(probe)
     } catch {
-      @tycho.RhiError::BackendUnsupported(message) => guarded = message.contains("mesh")
+      @rhi.RhiError::BackendFailed(message) => guarded = message.contains("mesh")
       _ => ()
     }
 

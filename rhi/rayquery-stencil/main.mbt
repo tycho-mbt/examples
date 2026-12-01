@@ -8,8 +8,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/rayquery-stencil")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "rhi/rayquery-stencil",
         validation=true,
         headless=!show_win,
@@ -17,20 +17,19 @@ fn main {
     )
 
     // --- 1. Stencil masking test (800x600 RGBA8 + Depth24Stencil8) ---
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/rayquery-stencil/tri.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/rayquery-stencil/tri.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let ds = dev.create_depth_texture_format(
       800,
       600,
-      @tycho.TextureFormat::Depth24Stencil8,
-    )
+      @rhi.TextureFormat::Depth24Stencil8, @rhi.SampleCount::X1)
 
     // Quad 0..5: center mask [-0.5, 0.5], Quad 6..11: fullscreen [-1, 1]
     // Plus triangle 12..14 (left) & 15..17 (right) for draw_indirect_count
@@ -42,48 +41,48 @@ fn main {
     ]
     let vbuf = dev.create_buffer_with(
       vdata.length() * 4,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
-    vbuf.upload_floats(vdata)
+    vbuf.upload_floats(vdata, 0, -1)
 
-    let st_write = @tycho.StencilState::new(
-      front=@tycho.StencilFaceState::new(
-        pass_op=@tycho.StencilOp::Replace,
-        compare_op=@tycho.CompareOp::Always,
+    let st_write = @rhi.StencilState::new(
+      front=@rhi.StencilFaceState::new(
+        pass_op=@rhi.StencilOp::Replace,
+        compare_op=@rhi.CompareOp::Always,
       ),
-      back=@tycho.StencilFaceState::new(
-        pass_op=@tycho.StencilOp::Replace,
-        compare_op=@tycho.CompareOp::Always,
+      back=@rhi.StencilFaceState::new(
+        pass_op=@rhi.StencilOp::Replace,
+        compare_op=@rhi.CompareOp::Always,
       ),
       reference=(1 : UInt32),
     )
     let pipe_write = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        color_format=@tycho.TextureFormat::RGBA8,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        color_format=@rhi.TextureFormat::RGBA8,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         stencil=st_write,
       ),
     )
 
-    let st_test = @tycho.StencilState::new(
-      front=@tycho.StencilFaceState::new(
-        compare_op=@tycho.CompareOp::Equal,
+    let st_test = @rhi.StencilState::new(
+      front=@rhi.StencilFaceState::new(
+        compare_op=@rhi.CompareOp::Equal,
       ),
-      back=@tycho.StencilFaceState::new(
-        compare_op=@tycho.CompareOp::Equal,
+      back=@rhi.StencilFaceState::new(
+        compare_op=@rhi.CompareOp::Equal,
       ),
       write_mask=(0 : UInt32),
       reference=(0 : UInt32),
     )
     let pipe_test = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        color_format=@tycho.TextureFormat::RGBA8,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        color_format=@rhi.TextureFormat::RGBA8,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         stencil=st_test,
       ),
     )
@@ -91,33 +90,30 @@ fn main {
     let cmd = dev.begin_commands()
     cmd.begin_render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::Store,
-          clear_color=@tycho.ClearColor::black(),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::Store,
+          clear_color=@rhi.ClearColor::black(),
         ),
       ],
-      depth=
-        @tycho.DepthTargetDesc::new(
-          ds,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::DontCare,
-          stencil_load_op=@tycho.LoadOp::Clear,
-          stencil_store_op=@tycho.StoreOp::Store,
+      @rhi.DepthTargetDesc::new(ds.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::DontCare,
+          stencil_load_op=@rhi.LoadOp::Clear,
+          stencil_store_op=@rhi.StoreOp::Store,
           clear_stencil=0,
         )
       ,
     )
     cmd.set_viewport(0.0, 0.0, 800.0, 600.0)
     cmd.set_scissor(0, 0, 800, 600)
-    cmd.bind_vertex(0, vbuf)
+    cmd.bind_vertex(0, vbuf, 0)
     cmd.bind_pipeline(pipe_write)
-    cmd.push_constants_floats(pipe_write, [(0.0 : Float), (0.0 : Float), (0.0 : Float), (1.0 : Float)])
+    cmd.push_constants_floats(pipe_write, [(0.0 : Float), (0.0 : Float), (0.0 : Float), (1.0 : Float)], 0)
     cmd.draw_instanced(6, 1, 0, 0)
     cmd.bind_pipeline(pipe_test)
     cmd.set_stencil_reference(1)
-    cmd.push_constants_floats(pipe_test, [(0.95 : Float), (0.55 : Float), (0.15 : Float), (1.0 : Float)])
+    cmd.push_constants_floats(pipe_test, [(0.95 : Float), (0.55 : Float), (0.15 : Float), (1.0 : Float)], 0)
     cmd.draw_instanced(6, 1, 6, 0)
     cmd.end_render_pass()
     dev.end_commands(cmd)
@@ -131,18 +127,18 @@ fn main {
       st_px[corner_idx + 1].to_int() < 5
 
     // --- 2. draw_indirect_count test ---
-    let ind_buf = dev.create_buffer(32, @tycho.BufferKind::Indirect)
+    let ind_buf = dev.create_buffer(32, @rhi.BufferKind::Indirect)
     ind_buf.upload_uint32([
       (3 : UInt32), (1 : UInt32), (12 : UInt32), (0 : UInt32),
       (3 : UInt32), (1 : UInt32), (15 : UInt32), (0 : UInt32),
-    ])
-    let cnt_buf = dev.create_buffer(4, @tycho.BufferKind::Indirect)
-    cnt_buf.upload_uint32([(1 : UInt32)])
+    ], 0, -1)
+    let cnt_buf = dev.create_buffer(4, @rhi.BufferKind::Indirect)
+    cnt_buf.upload_uint32([(1 : UInt32)], 0, -1)
     let pipe_plain = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert,
         frag,
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
     let mut indirect_count_ok = true
@@ -151,19 +147,18 @@ fn main {
       ic_ran = true
       let cmd2 = dev.begin_commands()
       cmd2.begin_render_pass([
-        @tycho.RenderTargetDesc::new(
-          rt,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::Store,
-          clear_color=@tycho.ClearColor::black(),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::Store,
+          clear_color=@rhi.ClearColor::black(),
         ),
-      ])
+      ], @rhi.DepthTargetDesc::new(0))
       cmd2.set_viewport(0.0, 0.0, 800.0, 600.0)
       cmd2.set_scissor(0, 0, 800, 600)
-      cmd2.bind_vertex(0, vbuf)
+      cmd2.bind_vertex(0, vbuf, 0)
       cmd2.bind_pipeline(pipe_plain)
-      cmd2.push_constants_floats(pipe_plain, [(0.2 : Float), (0.9 : Float), (0.3 : Float), (1.0 : Float)])
-      cmd2.draw_indirect_count(ind_buf, cnt_buf, 2)
+      cmd2.push_constants_floats(pipe_plain, [(0.2 : Float), (0.9 : Float), (0.3 : Float), (1.0 : Float)], 0)
+      cmd2.draw_indirect_count(ind_buf, cnt_buf, 2, 0, 0, 16)
       cmd2.end_render_pass()
       dev.end_commands(cmd2)
 
@@ -180,37 +175,37 @@ fn main {
     let mut rq_ran = false
     let present_tex = if dev.capabilities().supports_ray_query {
       rq_ran = true
-      let comp = @tycho.compile_glsl(
+      let comp = @shader.compile_glsl(
         "examples/rhi/rayquery-stencil/rq.comp",
-        @tycho.ShaderStage::Compute,
+        @shader.ShaderStage::Compute,
       )
       let rq_pipe = dev.create_compute_pipeline_auto(comp)
       let rq_vbuf = dev.create_buffer_with(
         36,
-        @tycho.BufferKind::Vertex,
-        location=@tycho.MemoryLocation::GpuOnly,
+        @rhi.BufferKind::Vertex,
+        @rhi.MemoryLocation::GpuOnly,
       )
       rq_vbuf.upload_floats([
         (-0.7 : Float), (-0.6 : Float), (0.0 : Float),
         ( 0.7 : Float), (-0.6 : Float), (0.0 : Float),
         ( 0.0 : Float), ( 0.7 : Float), (0.0 : Float),
-      ])
+      ], 0, -1)
       let rq_ibuf = dev.create_buffer_with(
         12,
-        @tycho.BufferKind::Index,
-        location=@tycho.MemoryLocation::GpuOnly,
+        @rhi.BufferKind::Index,
+        @rhi.MemoryLocation::GpuOnly,
       )
-      rq_ibuf.upload_uint32([(0 : UInt32), (1 : UInt32), (2 : UInt32)])
+      rq_ibuf.upload_uint32([(0 : UInt32), (1 : UInt32), (2 : UInt32)], 0, -1)
       let blas = dev.create_blas([
-        @tycho.RayGeometryDesc::new(
-          rq_vbuf,
+        @rhi.RayGeometryDesc::new(
+          rq_vbuf.id(),
           3,
-          index_buffer=rq_ibuf,
+          index_buffer=rq_ibuf.id(),
           index_count=3,
         ),
       ])
-      let tlas = dev.create_tlas([@tycho.RayInstanceDesc::from_affine3(blas, @tmath.Affine3::identity())])
-      let rq_img = dev.create_storage_texture(800, 600, @tycho.TextureFormat::RGBA8)
+      let tlas = dev.create_tlas([@rhi.RayInstanceDesc::from_affine3(blas.id(), @tmath.Affine3::identity())])
+      let rq_img = dev.create_storage_texture(800, 600, @rhi.TextureFormat::RGBA8)
 
       let ccmd = dev.begin_commands()
       ccmd.bind_pipeline(rq_pipe)

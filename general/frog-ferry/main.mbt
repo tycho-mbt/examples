@@ -298,8 +298,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("general/frog-ferry")
     let show_window = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("general/frog-ferry", validation=true, headless=!show_window),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("general/frog-ferry", validation=true, headless=!show_window),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let g2d = @g2d.Renderer2D::new(dev)
@@ -311,13 +311,13 @@ fn main {
     let pond_map = dev.create_texture_format(
       POND_MAP_SIZE,
       POND_MAP_SIZE,
-      @tycho.TextureFormat::RGBA16F,
+      @rhi.TextureFormat::RGBA16F,
       build_pond_map_bytes(pond),
     )
     let albedo = dev.create_texture_format(
       512,
       512,
-      @tycho.TextureFormat::RGBA8Srgb,
+      @rhi.TextureFormat::RGBA8Srgb,
       build_floor_albedo(theme, 512),
     )
     let ripples = Ripples::new(dev)
@@ -339,7 +339,7 @@ fn main {
       texture_slots=2,
       blend=true,
       depth_write=false,
-      cull_mode=@tycho.CullMode::None,
+      cull_mode=@rhi.CullMode::None,
     )
     renderer.set_custom_texture(water_shader, 0, Some(pond_map))
     renderer.set_custom_texture(water_shader, 1, Some(ripples.texture))
@@ -488,8 +488,7 @@ fn main {
       let rt = dev.create_render_target(
         opts.width,
         opts.height,
-        @tycho.TextureFormat::RGBA8Srgb,
-      )
+        @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       renderer.render_offscreen(rt, scene, camera.cam)
       let px = rt.readback()
       let (lit, teal, warm, green) = pixel_stats(px)
@@ -504,7 +503,7 @@ fn main {
         rt,
         hud,
         clear_color=@g2d.Color::transparent(),
-        load_op=@tycho.LoadOp::Load,
+        load_op=@rhi.LoadOp::Load,
       )
       let mixed = rt.readback()
       let mut hud_diff = 0
@@ -561,11 +560,11 @@ fn main {
         for ev in events {
           input.handle(ev)
           match ev {
-            @tycho.Event::MouseDown(@tycho.MouseButton::Left, _, _) => click = true
+            @plat.Event::MouseDown(@plat.MouseButton::Left, _, _) => click = true
             _ => ()
           }
         }
-        let dt = clock.tick(Float::from_double(@tycho.Swapchain::time()))
+        let dt = clock.tick(Float::from_double(@rhi.Swapchain::time()))
         let elapsed = clock.elapsed()
         let (w, h) = sc.framebuffer_size()
         camera.resize(scene, fi(w), fi(h))

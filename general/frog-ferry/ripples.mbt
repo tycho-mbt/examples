@@ -35,7 +35,7 @@ pub struct Ripples {
   mut prev : FixedArray[Float]
   damp : FixedArray[Float]
   bytes : FixedArray[Byte]
-  texture : @tycho.Texture
+  texture : @rhi.Texture
   queue : Array[(Float, Float, Float, Float)]
   mut accumulator : Float
   mut sim_time : Float
@@ -43,14 +43,14 @@ pub struct Ripples {
 }
 
 ///|
-pub fn Ripples::new(dev : @tycho.Device) -> Ripples raise {
+pub fn Ripples::new(dev : @rhi.Device) -> Ripples raise {
   let res = RIPPLE_RES
   let cells = res * res
   let zero_bytes = FixedArray::make(cells * 8, (0 : Byte))
   let texture = dev.create_texture_format(
     res,
     res,
-    @tycho.TextureFormat::RGBA16F,
+    @rhi.TextureFormat::RGBA16F,
     Bytes::from_fixedarray(zero_bytes),
   )
   let damp = FixedArray::make(cells, (1.0 : Float))
@@ -196,7 +196,7 @@ fn Ripples::upload(self : Ripples) -> Unit {
   }
   let bytes = Bytes::from_fixedarray(self.bytes)
   try {
-    self.texture.upload_subregion(0, 0, res, res, bytes)
+    self.texture.upload_subregion(0, 0, res, res, bytes, 0, 0)
   } catch {
     _ => ()
   }

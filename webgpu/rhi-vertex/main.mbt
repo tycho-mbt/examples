@@ -108,67 +108,64 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/rhi-vertex")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/rhi-vertex] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
     let vertex_bytes = quad_vertices.length() * 4
-    let vertex_buffer = dev.create_buffer_with(vertex_bytes, @tycho.BufferKind::Vertex)
-    vertex_buffer.upload_floats(quad_vertices)
+    let vertex_buffer = dev.create_buffer_with(vertex_bytes, @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+    vertex_buffer.upload_floats(quad_vertices, 0, -1)
     let index_bytes = quad_indices.length() * 4
     let index_buffer = dev.create_buffer_usage(
       index_bytes,
-      @tycho.BufferUsage::index(),
-    )
-    index_buffer.upload_uint32(quad_indices)
-    let words = @tycho.wgsl_words(quad_wgsl)
-    let desc = @tycho.PipelineDesc::graphics(
+      @rhi.BufferUsage::index(), @rhi.MemoryLocation::CpuToGpu)
+    index_buffer.upload_uint32(quad_indices, 0, -1)
+    let words = @wgpu.wgsl_words(quad_wgsl)
+    let desc = @rhi.PipelineDesc::graphics(
       words,
       words,
       vert_entry="vs_main",
       frag_entry="fs_main",
       vertex_layouts=[
-        @tycho.VertexBufferLayout::new(
+        @rhi.VertexBufferLayout::new(
           VERTEX_STRIDE,
           [
-            @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0),
-            @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float3, 8),
+            @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0),
+            @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float3, 8),
           ],
         ),
       ],
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     )
     let rt = dev.create_render_target(
       VERIFY_WIDTH,
       VERIFY_HEIGHT,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(desc)
     let cmd = dev.begin_commands()
     cmd.render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
         ),
       ],
-      fn(pass : @tycho.RenderPass) {
+      fn(pass : @rhi.RenderPass) {
         pass.bind_pipeline(pipe)
-        pass.bind_vertex(0, vertex_buffer)
-        pass.bind_index(index_buffer, @tycho.IndexType::Uint32)
-        pass.draw_indexed(quad_indices.length(), instances=1)
+        pass.bind_vertex(0, vertex_buffer, 0)
+        pass.bind_index(index_buffer, @rhi.IndexType::Uint32, 0)
+        pass.draw_indexed(quad_indices.length(), 1)
       },
     )
     dev.end_commands(cmd)
@@ -207,34 +204,34 @@ fn main {
       let sc = @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           words,
           words,
           vert_entry="vs_main",
           frag_entry="fs_main",
           vertex_layouts=[
-            @tycho.VertexBufferLayout::new(
+            @rhi.VertexBufferLayout::new(
               VERTEX_STRIDE,
               [
-                @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0),
-                @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float3, 8),
+                @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0),
+                @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float3, 8),
               ],
             ),
           ],
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )
       while @exwin_rhi.next_frame(sc) {
         let frame = sc.begin_frame()
         frame.bind_pipeline(swap_pipe)
-        frame.bind_vertex(0, vertex_buffer)
-        frame.bind_index(index_buffer, @tycho.IndexType::Uint32)
-        frame.draw_indexed(quad_indices.length(), instances=1)
+        frame.bind_vertex(0, vertex_buffer, 0)
+        frame.bind_index(index_buffer, @rhi.IndexType::Uint32, 0)
+        frame.draw_indexed(quad_indices.length(), 1)
         sc.end_frame(frame)
       }
       swap_pipe.destroy()

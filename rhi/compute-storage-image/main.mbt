@@ -7,41 +7,41 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/compute-storage-image")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Compute Storage Image",
         validation=true,
         headless=!show_win,
       ),
     )
 
-    let comp_spv = @tycho.compile_glsl(
+    let comp_spv = @shader.compile_glsl(
       "examples/rhi/compute-storage-image/gen.comp",
-      @tycho.ShaderStage::Compute,
+      @shader.ShaderStage::Compute,
     )
-    let cr = @tycho.reflect_spirv(comp_spv)
+    let cr = @shader.reflect_spirv(comp_spv)
     let refl_ok = cr.bindings.length() == 1 &&
       cr.bindings[0].binding == 0 &&
-      cr.bindings[0].kind == @tycho.ReflectedDescriptorKind::StorageImage &&
+      cr.bindings[0].kind == @shader.ReflectedDescriptorKind::StorageImage &&
       cr.push_constant_size == 16
 
     let cpipe = dev.create_compute_pipeline_auto(comp_spv)
     let storage_tex = dev.create_storage_texture(
       800,
       600,
-      @tycho.TextureFormat::RGBA8,
+      @rhi.TextureFormat::RGBA8,
     )
     let ts = dev.create_timestamp_pool(2)
 
     let params : FixedArray[Float] = [800.0, 600.0, 0.5, 1.0]
     let ccmd = dev.begin_commands()
     ccmd.reset_timestamps(ts)
-    ccmd.write_timestamp(ts, 0, at_start=true)
+    ccmd.write_timestamp(ts, 0, true)
     ccmd.bind_pipeline(cpipe)
     ccmd.bind_storage_image(cpipe, 0, storage_tex)
-    ccmd.push_constants_floats(cpipe, params)
+    ccmd.push_constants_floats(cpipe, params, 0)
     ccmd.dispatch(100, 75, 1)
-    ccmd.write_timestamp(ts, 1)
+    ccmd.write_timestamp(ts, 1, false)
     ccmd.transition_for_sampling(storage_tex)
     dev.end_commands(ccmd)
 

@@ -20,7 +20,7 @@ pub fn fit(
   dl : @g2d.DisplayList,
   width : Int,
   height : Int,
-  sc : @tycho.Swapchain,
+  sc : @rhi.Swapchain,
 ) -> @g2d.DisplayList {
   if width <= 0 || height <= 0 {
     return dl

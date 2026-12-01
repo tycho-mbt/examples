@@ -85,72 +85,70 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/2d-vertices")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/2d-vertices] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
     let vertex_buffer = dev.create_buffer_with(
       quad_vertices.length() * 4,
-      @tycho.BufferKind::Vertex,
-    )
-    vertex_buffer.upload_floats(quad_vertices)
+      @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+    vertex_buffer.upload_floats(quad_vertices, 0, -1)
     let texture = dev.create_texture_desc(
-      @tycho.TextureDesc::new(
+      @rhi.TextureDesc::new(
         2,
         2,
-        @tycho.TextureFormat::RGBA8,
-        usage=@tycho.TextureUsage::sampled().combine(@tycho.TextureUsage::copy_dst()),
+        @rhi.TextureFormat::RGBA8,
+        usage=@rhi.TextureUsage::sampled().combine(@rhi.TextureUsage::copy_dst()),
       ),
-      data=texels,
+      texels,
     )
     let sampler = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Nearest,
-        min=@tycho.Filter::Nearest,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Nearest,
+        min=@rhi.Filter::Nearest,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
     // The generated WGSL is the same shader the Vulkan path runs, so the entry
     // points, the texture slot count and the push block size all come from it.
-    let vert = @tycho.wgsl_words(@g2d.wgsl_vertices_vert)
-    let frag = @tycho.wgsl_words(@g2d.wgsl_vertices_frag)
-    let desc = @tycho.PipelineDesc::graphics(
+    let vert = @wgpu.wgsl_words(@g2d.wgsl_vertices_vert)
+    let frag = @wgpu.wgsl_words(@g2d.wgsl_vertices_frag)
+    let desc = @rhi.PipelineDesc::graphics(
       vert,
       frag,
       vert_entry="main",
       frag_entry="main",
       vertex_layouts=[
-        @tycho.VertexBufferLayout::new(
+        @rhi.VertexBufferLayout::new(
           VERTEX_STRIDE,
           [
-            @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0),
-            @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float4, 8),
-            @tycho.VertexAttribute::new(2, @tycho.VertexFormat::Float2, 24),
+            @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0),
+            @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float4, 8),
+            @rhi.VertexAttribute::new(2, @rhi.VertexFormat::Float2, 24),
           ],
         ),
       ],
       texture_slots=@g2d.wgsl_vertices_texture_slots,
       push_constant_size=@g2d.wgsl_vertices_push_bytes,
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     )
     let rt = dev.create_render_target(
       VERIFY_WIDTH,
       VERIFY_HEIGHT,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(desc)
     // (width, height, 1/width, 1/height) | uv_rect | flags (x = use_texture) | pad
     let push : FixedArray[Float] = [
@@ -162,16 +160,15 @@ fn main {
     let cmd = dev.begin_commands()
     cmd.render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
         ),
       ],
-      fn(pass : @tycho.RenderPass) {
+      fn(pass : @rhi.RenderPass) {
         pass.bind_pipeline(pipe)
-        pass.bind_vertex(0, vertex_buffer)
+        pass.bind_vertex(0, vertex_buffer, 0)
         pass.bind_texture(pipe, 0, texture, sampler)
-        pass.push_constants_floats(pipe, push)
+        pass.push_constants_floats(pipe, push, 0)
         pass.draw(6, 1)
       },
     )
@@ -210,37 +207,37 @@ fn main {
       let sc = @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           vert,
           frag,
           vert_entry="main",
           frag_entry="main",
           vertex_layouts=[
-            @tycho.VertexBufferLayout::new(
+            @rhi.VertexBufferLayout::new(
               VERTEX_STRIDE,
               [
-                @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0),
-                @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float4, 8),
-                @tycho.VertexAttribute::new(2, @tycho.VertexFormat::Float2, 24),
+                @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0),
+                @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float4, 8),
+                @rhi.VertexAttribute::new(2, @rhi.VertexFormat::Float2, 24),
               ],
             ),
           ],
           texture_slots=@g2d.wgsl_vertices_texture_slots,
           push_constant_size=@g2d.wgsl_vertices_push_bytes,
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )
       while @exwin_rhi.next_frame(sc) {
         let frame = sc.begin_frame()
         frame.bind_pipeline(swap_pipe)
-        frame.bind_vertex(0, vertex_buffer)
+        frame.bind_vertex(0, vertex_buffer, 0)
         frame.bind_texture(swap_pipe, 0, texture, sampler)
-        frame.push_constants_floats(swap_pipe, push)
+        frame.push_constants_floats(swap_pipe, push, 0)
         frame.draw(6, 1)
         sc.end_frame(frame)
       }

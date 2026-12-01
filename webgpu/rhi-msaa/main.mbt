@@ -110,65 +110,63 @@ fn count_blended(px : FixedArray[Byte]) -> Int {
 /// Draws the shared triangle into a target with `samples` per pixel and resolves it
 /// back to a readable image.
 fn msaa_frame(
-  dev : @tycho.Device,
+  dev : @rhi.Device,
   words : FixedArray[UInt32],
-  samples : @tycho.SampleCount,
-) -> MsaaFrame raise @tycho.RhiError {
+  samples : @rhi.SampleCount,
+) -> MsaaFrame raise @rhi.RhiError {
   let color = dev.create_render_target(
     VERIFY_WIDTH,
     VERIFY_HEIGHT,
-    @tycho.TextureFormat::RGBA8,
-    samples~,
+    @rhi.TextureFormat::RGBA8,
+    samples,
   )
   // A multisampled attachment cannot be read back, so the 4x frame resolves into a
   // single-sampled image first. At 1x the colour target already is that image.
   let resolved = match samples {
-    @tycho.SampleCount::X4 =>
+    @rhi.SampleCount::X4 =>
       Some(
-        dev.create_render_target(VERIFY_WIDTH, VERIFY_HEIGHT, @tycho.TextureFormat::RGBA8),
+        dev.create_render_target(VERIFY_WIDTH, VERIFY_HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1),
       )
-    @tycho.SampleCount::X1 => None
+    @rhi.SampleCount::X1 => None
   }
   let vertex_buffer = dev.create_buffer_with(
     triangle_vertices.length() * 4,
-    @tycho.BufferKind::Vertex,
-  )
-  vertex_buffer.upload_floats(triangle_vertices)
+    @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+  vertex_buffer.upload_floats(triangle_vertices, 0, -1)
   let pipe = dev.create_graphics_pipeline(
-    @tycho.PipelineDesc::graphics(
+    @rhi.PipelineDesc::graphics(
       words,
       words,
       vert_entry="vs_main",
       frag_entry="fs_main",
       vertex_layouts=[
-        @tycho.VertexBufferLayout::new(
+        @rhi.VertexBufferLayout::new(
           8,
-          [@tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0)],
+          [@rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0)],
         ),
       ],
-      raster=@tycho.RasterState::new(samples~),
+      raster=@rhi.RasterState::new(samples~),
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     ),
   )
-  let clear = @tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0)
+  let clear = @rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0)
   let cmd = dev.begin_commands()
   cmd.render_pass(
     [
       match resolved {
         Some(target) =>
-          @tycho.RenderTargetDesc::new(
-            color,
+          @rhi.RenderTargetDesc::new(color.id(),
             clear_color=clear,
-            resolve_texture=target,
+            resolve_texture=target.id(),
           )
-        None => @tycho.RenderTargetDesc::new(color, clear_color=clear)
+        None => @rhi.RenderTargetDesc::new(color.id(), clear_color=clear)
       },
     ],
-    fn(pass : @tycho.RenderPass) {
+    fn(pass : @rhi.RenderPass) {
       pass.bind_pipeline(pipe)
-      pass.bind_vertex(0, vertex_buffer)
+      pass.bind_vertex(0, vertex_buffer, 0)
       pass.draw(3, 1)
     },
   )
@@ -199,21 +197,21 @@ fn msaa_frame(
 fn main {
   let opts = @exwin.Options::parse("webgpu/rhi-msaa")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println("[webgpu/rhi-msaa] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
-    let words = @tycho.wgsl_words(msaa_wgsl)
-    let single = msaa_frame(dev, words, @tycho.SampleCount::X1)
-    let multi = msaa_frame(dev, words, @tycho.SampleCount::X4)
+    let words = @wgpu.wgsl_words(msaa_wgsl)
+    let single = msaa_frame(dev, words, @rhi.SampleCount::X1)
+    let multi = msaa_frame(dev, words, @rhi.SampleCount::X4)
     let errs = dev.validation_errors()
     // 4x coverage turns the hard single-sampled edge into a ~1000 pixel gradient;
     // single sampling can produce none of it.
@@ -242,34 +240,33 @@ fn main {
       let sc = @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
       let vertex_buffer = dev.create_buffer_with(
         triangle_vertices.length() * 4,
-        @tycho.BufferKind::Vertex,
-      )
-      vertex_buffer.upload_floats(triangle_vertices)
+        @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+      vertex_buffer.upload_floats(triangle_vertices, 0, -1)
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           words,
           words,
           vert_entry="vs_main",
           frag_entry="fs_main",
           vertex_layouts=[
-            @tycho.VertexBufferLayout::new(
+            @rhi.VertexBufferLayout::new(
               8,
-              [@tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0)],
+              [@rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0)],
             ),
           ],
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )
       while @exwin_rhi.next_frame(sc) {
         let frame = sc.begin_frame()
         frame.bind_pipeline(swap_pipe)
-        frame.bind_vertex(0, vertex_buffer)
+        frame.bind_vertex(0, vertex_buffer, 0)
         frame.draw(3, 1)
         sc.end_frame(frame)
       }

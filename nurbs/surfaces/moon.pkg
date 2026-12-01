@@ -1,7 +1,7 @@
 pkgtype(kind: "executable")
 
 import {
-  "laplaceliu/tycho" @tycho,
+  "laplaceliu/tycho/rhi" @rhi,
   "laplaceliu/tycho_3d" @t3d,
   "laplaceliu/tycho_geometry" @tgeo,
   "laplaceliu/tycho_math" @tmath,
@@ -12,3 +12,8 @@ import {
   "laplaceliu/tycho_vulkan_examples/exwin_rhi" @exwin_rhi,
   "moonbitlang/core/math" @math,
 }
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

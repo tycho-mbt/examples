@@ -33,8 +33,8 @@ fn pixel_diff(
 fn main {
   try {
     let opts = @exwin.Options::parse("3d/hello")
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/hello", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/hello", validation=true, headless=true),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let scene = @t3d.Scene::new()
@@ -99,7 +99,7 @@ fn main {
       println("[3d/hello] FAIL — clock")
     }
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
     renderer.render_offscreen(rt, scene, cam_id)
     let px = rt.readback()
     opts.capture(800, 600, px)

@@ -35,7 +35,7 @@ fn dominates(c : (Int, Int, Int), channel : Int) -> Bool {
 fn main {
   let opts = @exwin.Options::parse("dx12/mesh")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/mesh] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -50,12 +50,12 @@ fn main {
       println("[dx12/mesh] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/mesh",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
     if !dev.capabilities().supports_mesh_shader {
@@ -63,17 +63,16 @@ fn main {
       dev.destroy()
       return
     }
-    let rt = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_mesh_pipeline(
-      @tycho.MeshPipelineDesc::new(shader_ms_dxil, shader_fs_dxil),
+      @rhi.MeshPipelineDesc::new(shader_ms_dxil, shader_fs_dxil),
     )
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        rt,
-        clear_color=@tycho.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
+      @rhi.RenderTargetDesc::new(rt.id(),
+        clear_color=@rhi.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
     cmd.draw_mesh_tasks(1, 1, 1)
     cmd.end_render_pass()

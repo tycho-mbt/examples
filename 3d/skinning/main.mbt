@@ -94,8 +94,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/skinning")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/skinning", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/skinning", validation=true, headless=!show_win),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let scene = @t3d.Scene::new()
@@ -180,7 +180,7 @@ fn main {
     let cam_node = scene.add_camera(cam, transform=orbit.transform())
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       pose79(scene, bones, 0.0)
       renderer.render_offscreen( rt,scene, cam_node)
       let px0 = rt.readback()
@@ -219,8 +219,8 @@ fn main {
       while !sc.should_close() && !quit {
         for ev in sc.poll_events() {
           match ev {
-            @tycho.Event::CloseRequested => quit = true
-            @tycho.Event::KeyDown(k, _) => if k == @tycho.KeyCode::Escape {
+            @plat.Event::CloseRequested => quit = true
+            @plat.Event::KeyDown(k, _) => if k == @plat.KeyCode::Escape {
               quit = true
             }
             _ => ()

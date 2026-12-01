@@ -47,8 +47,8 @@ fn ripple_normal74(size : Int) -> FixedArray[Byte] {
 ///|
 fn build_scene74(
   renderer : @t3d.Renderer3D,
-  dev : @tycho.Device,
-) -> (@t3d.Scene, @t3d.CameraId, @tycho.Texture) raise {
+  dev : @rhi.Device,
+) -> (@t3d.Scene, @t3d.CameraId, @rhi.Texture) raise {
   let scene = @t3d.Scene::new()
   let albedo = renderer.create_texture(16, 16, checker74(16), srgb=true)
   let normal = renderer.create_texture(16, 16, ripple_normal74(16), srgb=false)
@@ -154,8 +154,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/brdf-fallback")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/brdf-fallback", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/brdf-fallback", validation=true, headless=!show_win),
     )
     let r_bindless = @t3d.Renderer3D::new(dev)
     let r_fallback = @t3d.Renderer3D::new(
@@ -166,7 +166,7 @@ fn main {
     let (scene_b, cam_b, env_b) = build_scene74(r_fallback, dev)
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       r_bindless.render_offscreen( rt,scene_a, cam_a)
       let px_a = rt.readback()
       r_fallback.render_offscreen( rt,scene_b, cam_b)

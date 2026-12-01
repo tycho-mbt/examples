@@ -9,8 +9,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/indirect-bindless")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Indirect Bindless",
         validation=true,
         headless=!show_win,
@@ -25,7 +25,7 @@ fn main {
       return
     }
 
-    let heap = dev.create_bindless_heap(max_textures=64)
+    let heap = dev.create_bindless_heap(64)
     let red_tex = dev.create_texture(
       2,
       2,
@@ -66,53 +66,53 @@ fn main {
     let red_id = heap.register_texture(red_tex, samp)
     let blue_id = heap.register_texture(blue_tex, samp)
 
-    let comp_spv = @tycho.compile_glsl(
+    let comp_spv = @shader.compile_glsl(
       "examples/rhi/indirect-bindless/cull.comp",
-      @tycho.ShaderStage::Compute,
+      @shader.ShaderStage::Compute,
     )
     let comp_pipe = dev.create_compute_pipeline_auto(comp_spv)
 
-    let vert_spv = @tycho.compile_glsl(
+    let vert_spv = @shader.compile_glsl(
       "examples/rhi/indirect-bindless/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag_spv = @tycho.compile_glsl(
+    let frag_spv = @shader.compile_glsl(
       "examples/rhi/indirect-bindless/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let gfx_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert_spv,
         frag_spv,
-        color_format=@tycho.TextureFormat::RGBA8,
-        bindless_heap=heap,
+        color_format=@rhi.TextureFormat::RGBA8,
+        bindless_heap=heap.id(),
       ),
     )
 
     let disp_indirect_buf = dev.create_buffer_with(
       12,
-      @tycho.BufferKind::Indirect,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Indirect,
+      @rhi.MemoryLocation::GpuOnly,
     )
     disp_indirect_buf.upload_floats([
       Float::reinterpret_from_int(1),
       Float::reinterpret_from_int(1),
       Float::reinterpret_from_int(1),
-    ])
+    ], 0, -1)
     let indirect_buf = dev.create_buffer_with(
       32,
-      @tycho.BufferKind::Indirect,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Indirect,
+      @rhi.MemoryLocation::GpuOnly,
     )
     let indexed_indirect_buf = dev.create_buffer_with(
       40,
-      @tycho.BufferKind::Indirect,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Indirect,
+      @rhi.MemoryLocation::GpuOnly,
     )
     let vbuf = dev.create_buffer_with(
       96,
-      @tycho.BufferKind::Vertex,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Vertex,
+      @rhi.MemoryLocation::GpuOnly,
     )
     let rf = Float::from_int(red_id)
     let bf = Float::from_int(blue_id)
@@ -141,11 +141,11 @@ fn main {
       (0.5 : Float),
       bf,
       (0.0 : Float),
-    ])
+    ], 0, -1)
     let ibuf = dev.create_buffer_with(
       24,
-      @tycho.BufferKind::Index,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Index,
+      @rhi.MemoryLocation::GpuOnly,
     )
     ibuf.upload_floats([
       Float::reinterpret_from_int(0),
@@ -154,22 +154,22 @@ fn main {
       Float::reinterpret_from_int(3),
       Float::reinterpret_from_int(4),
       Float::reinterpret_from_int(5),
-    ])
+    ], 0, -1)
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let cmd = dev.begin_commands()
     cmd.bind_pipeline(comp_pipe)
-    cmd.bind_storage(comp_pipe, 0, indirect_buf)
-    cmd.bind_storage(comp_pipe, 1, indexed_indirect_buf)
-    cmd.dispatch_indirect(disp_indirect_buf)
+    cmd.bind_storage(comp_pipe, 0, indirect_buf, 0, -1)
+    cmd.bind_storage(comp_pipe, 1, indexed_indirect_buf, 0, -1)
+    cmd.dispatch_indirect(disp_indirect_buf, 0)
     cmd.barrier()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(rt, clear_color=@tycho.ClearColor::black()),
-    ])
+      @rhi.RenderTargetDesc::new(rt.id(), clear_color=@rhi.ClearColor::black()),
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(gfx_pipe)
-    cmd.bind_bindless_heap(gfx_pipe, heap)
-    cmd.bind_vertex(0, vbuf)
-    cmd.draw_indirect(indirect_buf, 2)
+    cmd.bind_bindless_heap(gfx_pipe, heap, 0)
+    cmd.bind_vertex(0, vbuf, 0)
+    cmd.draw_indirect(indirect_buf, 2, 0, 0)
     cmd.end_render_pass()
     dev.end_commands(cmd)
 
@@ -192,13 +192,13 @@ fn main {
     let reused_id = heap.register_texture(green_tex, samp)
     let cmd2 = dev.begin_commands()
     cmd2.begin_render_pass([
-      @tycho.RenderTargetDesc::new(rt, clear_color=@tycho.ClearColor::black()),
-    ])
+      @rhi.RenderTargetDesc::new(rt.id(), clear_color=@rhi.ClearColor::black()),
+    ], @rhi.DepthTargetDesc::new(0))
     cmd2.bind_pipeline(gfx_pipe)
-    cmd2.bind_bindless_heap(gfx_pipe, heap)
-    cmd2.bind_vertex(0, vbuf)
-    cmd2.bind_index(ibuf, @tycho.IndexType::Uint32)
-    cmd2.draw_indexed_indirect(indexed_indirect_buf, 2)
+    cmd2.bind_bindless_heap(gfx_pipe, heap, 0)
+    cmd2.bind_vertex(0, vbuf, 0)
+    cmd2.bind_index(ibuf, @rhi.IndexType::Uint32, 0)
+    cmd2.draw_indexed_indirect(indexed_indirect_buf, 2, 0, 0)
     cmd2.end_render_pass()
     dev.end_commands(cmd2)
 

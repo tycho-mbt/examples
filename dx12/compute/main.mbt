@@ -31,7 +31,7 @@ fn close(value : Int, want : Int, tolerance : Int) -> Bool {
 fn main {
   let opts = @exwin.Options::parse("dx12/compute")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/compute] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -43,21 +43,22 @@ fn main {
       println("[dx12/compute] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/compute",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let tex = dev.create_storage_texture(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
+    let tex = dev.create_storage_texture(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8)
     let pipe = dev.create_compute_pipeline(
       shader_cs_dxil,
       0,
       0,
-      storage_image_slots=1,
-    )
+      0,
+      1,
+      0)
 
     let cmd = dev.begin_commands()
     cmd.bind_pipeline(pipe)

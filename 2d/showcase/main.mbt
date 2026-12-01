@@ -204,7 +204,7 @@ fn build_scene(
   let pat_shader = @g2d.Shader2D::ImagePattern(
     badge,
     @g2d.Matrix3::scale((0.6 : Float), (0.6 : Float)),
-    @tycho.Filter::Linear,
+    @rhi.Filter::Linear,
     @g2d.TileMode::Repeat,
     @g2d.TileMode::Repeat,
   )
@@ -304,8 +304,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("2d/showcase")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho 2D Showcase", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho 2D Showcase", validation=true, headless=!show_win),
     )
 
     // Use the platform's Latin UI face if available, gracefully falling back
@@ -321,7 +321,7 @@ fn main {
     let w = 800
     let h = 600
     let renderer = @g2d.Renderer2D::new(dev)
-    let rt = dev.create_render_target(w, h, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     renderer.render_offscreen( rt,dl, clear_color=@g2d.Color::from_rgba8(14, 18, 30))
     let path_batches = renderer.path_batch_count()
     let st = renderer.stats()
@@ -401,7 +401,7 @@ fn main {
     // presentation.
     let w2 = 32
     let h2 = 32
-    let rt_bgra = dev.create_render_target(w2, h2, @tycho.TextureFormat::BGRA8)
+    let rt_bgra = dev.create_render_target(w2, h2, @rhi.TextureFormat::BGRA8, @rhi.SampleCount::X1)
     let cb = @g2d.Canvas::new()
     cb.clear(@g2d.Color::from_rgba8(0, 0, 0))
     cb.draw_rect(
@@ -420,7 +420,7 @@ fn main {
     // and the per-instance clip must still cut geometry at the clip edge.
     let w3 = 64
     let h3 = 64
-    let rt_clip = dev.create_render_target(w3, h3, @tycho.TextureFormat::RGBA8)
+    let rt_clip = dev.create_render_target(w3, h3, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let cc = @g2d.Canvas::new()
     cc.clear(@g2d.Color::from_rgba8(0, 0, 0))
     for i = 0; i < 8; i = i + 1 {
@@ -447,7 +447,7 @@ fn main {
     // must still hold the previous frame's pixels.
     let w4 = 64
     let h4 = 64
-    let rt_dmg = dev.create_render_target(w4, h4, @tycho.TextureFormat::RGBA8)
+    let rt_dmg = dev.create_render_target(w4, h4, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let d1 = @g2d.Canvas::new()
     d1.clear(@g2d.Color::from_rgba8(0, 0, 0))
     d1.draw_rect(
@@ -483,7 +483,7 @@ fn main {
     // A2: custom blend equations. Base (0.4, 0.6, 0.8); left half applies
     // Darken with (0.8, 0.3, 0.5) -> (0.4, 0.3, 0.5); right half Lighten ->
     // (0.8, 0.6, 0.8).
-    let rt_b2 = dev.create_render_target(64, 64, @tycho.TextureFormat::RGBA8)
+    let rt_b2 = dev.create_render_target(64, 64, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let cb2 = @g2d.Canvas::new()
     cb2.clear(@g2d.Color::from_rgba8(0, 0, 0))
     cb2.draw_rect(
@@ -522,7 +522,7 @@ fn main {
 
     // A3: straight-alpha image data is premultiplied on upload. White with
     // alpha 128 over black must read back as ~128, not 255.
-    let rt_a = dev.create_render_target(32, 32, @tycho.TextureFormat::RGBA8)
+    let rt_a = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let ca = @g2d.Canvas::new()
     ca.clear(@g2d.Color::from_rgba8(0, 0, 0))
     let alpha_px : Array[Byte] = [
@@ -542,7 +542,7 @@ fn main {
 
     // B5: Paint.color_filter is independent of ImageFilter; an inversion
     // matrix turns a white layer black.
-    let rt_cf = dev.create_render_target(32, 32, @tycho.TextureFormat::RGBA8)
+    let rt_cf = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let ccf = @g2d.Canvas::new()
     ccf.clear(@g2d.Color::from_rgba8(0, 0, 0))
     let inv : FixedArray[Float] = FixedArray::make(20, (0.0 : Float))
@@ -574,7 +574,7 @@ fn main {
     rt_cf.destroy()
 
     // Direct-draw color filter (auto layer) and Blend Multiply.
-    let rt_df = dev.create_render_target(32, 32, @tycho.TextureFormat::RGBA8)
+    let rt_df = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dfi = (16 * 32 + 16) * 4
     let cdf = @g2d.Canvas::new()
     cdf.clear(@g2d.Color::from_rgba8(0, 0, 0))
@@ -611,7 +611,7 @@ fn main {
     rt_df.destroy()
 
     // B6: custom indexed vertex mesh (solid + textured).
-    let rt_v = dev.create_render_target(64, 64, @tycho.TextureFormat::RGBA8)
+    let rt_v = dev.create_render_target(64, 64, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let vc = @g2d.Color::rgba((0.2 : Float), (0.4 : Float), (0.6 : Float), (1.0 : Float))
     let vs : Array[@g2d.Vertex2D] = [
       @g2d.Vertex2D::new((0.0 : Float), (0.0 : Float), u=(0.0 : Float), v=(0.0 : Float), color=vc),
@@ -655,7 +655,7 @@ fn main {
         dev,
         opts,
         depth=true,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         clear_color=cc.to_clear_color(),
       )
       while @exwin_rhi.next_frame(sc) {

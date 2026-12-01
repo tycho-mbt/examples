@@ -1,6 +1,12 @@
 import {
-  "laplaceliu/tycho" @tycho,
+  "laplaceliu/tycho_shader" @shader,
+  "laplaceliu/tycho/rhi" @rhi,
   "moonbitlang/core/env",
 }
 
 pkgtype(kind: "executable")
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

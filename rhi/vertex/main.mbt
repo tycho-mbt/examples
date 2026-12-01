@@ -21,22 +21,22 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/vertex")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Vertex",
         validation=true,
         headless=!show_win,
       ),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/vertex/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/vertex/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let vbuf = dev.create_buffer(60, @tycho.BufferKind::Vertex)
+    let vbuf = dev.create_buffer(60, @rhi.BufferKind::Vertex)
     vbuf.upload_floats([
       (0.0 : Float),
       (-0.5 : Float),
@@ -53,23 +53,23 @@ fn main {
       (0.0 : Float),
       (0.0 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
     let mut pixels : FixedArray[Byte] = []
     let mut is_bgra = false
     if show_win {
       let sc = @exwin_rhi.open(dev, opts)
-      is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+      is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
       let pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::new(vert, frag, vertex_formats=[
-          @tycho.VertexFormat::Float2,
-          @tycho.VertexFormat::Float3,
+        @rhi.PipelineDesc::new(vert, frag, vertex_formats=[
+          @rhi.VertexFormat::Float2,
+          @rhi.VertexFormat::Float3,
         ]),
       )
       let mut frames = 0
       while @exwin_rhi.next_frame(sc) {
         let cmd = sc.begin_frame()
         cmd.bind_pipeline(pipe)
-        cmd.bind_vertex(0, vbuf)
+        cmd.bind_vertex(0, vbuf, 0)
         cmd.draw(3, 1)
         sc.end_frame(cmd)
         if frames == 0 {
@@ -81,22 +81,22 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
           vertex_formats=[
-            @tycho.VertexFormat::Float2,
-            @tycho.VertexFormat::Float3,
+            @rhi.VertexFormat::Float2,
+            @rhi.VertexFormat::Float3,
           ],
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       let cmd = dev.begin_commands()
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(rt)])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(pipe)
-      cmd.bind_vertex(0, vbuf)
+      cmd.bind_vertex(0, vbuf, 0)
       cmd.draw(3, 1)
       cmd.end_render_pass()
       dev.end_commands(cmd)

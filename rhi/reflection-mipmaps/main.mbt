@@ -7,26 +7,26 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/reflection-mipmaps")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Reflection & Mipmaps",
         validation=true,
         headless=!show_win,
       ),
     )
 
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/reflection-mipmaps/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/reflection-mipmaps/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
 
     // Verify SPIR-V bytecode reflection directly
-    let vr = @tycho.reflect_spirv(vert)
-    let fr = @tycho.reflect_spirv(frag)
+    let vr = @shader.reflect_spirv(vert)
+    let fr = @shader.reflect_spirv(frag)
     let refl_ok = vr.vertex_inputs.length() == 2 &&
       fr.bindings.length() == 1 &&
       fr.bindings[0].binding == 0 &&
@@ -63,7 +63,7 @@ fn main {
     let tex = dev.create_texture_mipmapped(
       w,
       h,
-      @tycho.TextureFormat::RGBA8,
+      @rhi.TextureFormat::RGBA8,
       tex_bytes,
     )
     let levels = tex.mip_levels()
@@ -81,16 +81,16 @@ fn main {
       mb <= 140
 
     // 5 samplers locked to mip levels 0..4 (16x16 down to 1x1 average)
-    let samps : Array[@tycho.Sampler] = []
+    let samps : Array[@rhi.Sampler] = []
     for lod = 0; lod < 5; lod = lod + 1 {
       let lf = Float::from_int(lod)
       samps.push(
         dev.create_sampler_desc(
-          @tycho.SamplerDesc::new(
-            mag=@tycho.Filter::Nearest,
-            min=@tycho.Filter::Nearest,
-            mipmap=@tycho.Filter::Nearest,
-            address=@tycho.AddressMode::ClampToEdge,
+          @rhi.SamplerDesc::new(
+            mag=@rhi.Filter::Nearest,
+            min=@rhi.Filter::Nearest,
+            mipmap=@rhi.Filter::Nearest,
+            address=@rhi.AddressMode::ClampToEdge,
             min_lod=lf,
             max_lod=lf,
           ),
@@ -118,8 +118,8 @@ fn main {
       }
     }
     let verts = FixedArray::makei(vdata.length(), fn(i) { vdata[i] })
-    let vbuf = dev.create_buffer(verts.length() * 4, @tycho.BufferKind::Vertex)
-    vbuf.upload_floats(verts)
+    let vbuf = dev.create_buffer(verts.length() * 4, @rhi.BufferKind::Vertex)
+    vbuf.upload_floats(verts, 0, -1)
     let tint : FixedArray[Float] = [1.0, 1.0, 1.0, 1.0]
 
     let mut pixels : FixedArray[Byte] = []
@@ -129,16 +129,16 @@ fn main {
       let sc = @exwin_rhi.open(
         dev,
         opts,
-        clear_color=@tycho.ClearColor::rgba(0.08, 0.09, 0.12, 1.0),
+        clear_color=@rhi.ClearColor::rgba(0.08, 0.09, 0.12, 1.0),
       )
-      is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
-      let pipe = sc.create_pipeline_desc(@tycho.PipelineDesc::from_spirv(vert, frag))
+      is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
+      let pipe = sc.create_pipeline_desc(@rhi.PipelineDesc::from_spirv(vert, frag))
       while @exwin_rhi.next_frame(sc) {
         let cmd = sc.begin_frame()
         cmd.bind_pipeline(pipe)
-        cmd.push_constants_floats(pipe, tint)
+        cmd.push_constants_floats(pipe, tint, 0)
         for lod = 0; lod < 5; lod = lod + 1 {
-          cmd.bind_vertex(0, vbuf, offset=lod * 96)
+          cmd.bind_vertex(0, vbuf, lod * 96)
           cmd.bind_texture(pipe, 0, tex, samps[lod])
           cmd.draw(6, 1)
         }
@@ -152,25 +152,24 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::from_spirv(
+        @rhi.PipelineDesc::from_spirv(
           vert,
           frag,
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       let cmd = dev.begin_commands()
       cmd.begin_render_pass([
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.08, 0.09, 0.12, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.08, 0.09, 0.12, 1.0),
         ),
-      ])
+      ], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(pipe)
-      cmd.push_constants_floats(pipe, tint)
+      cmd.push_constants_floats(pipe, tint, 0)
       for lod = 0; lod < 5; lod = lod + 1 {
-        cmd.bind_vertex(0, vbuf, offset=lod * 96)
+        cmd.bind_vertex(0, vbuf, lod * 96)
         cmd.bind_texture(pipe, 0, tex, samps[lod])
         cmd.draw(6, 1)
       }

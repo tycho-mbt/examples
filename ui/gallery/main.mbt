@@ -191,8 +191,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("ui/gallery")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho UI Gallery", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho UI Gallery", validation=true, headless=!show_win),
     )
 
     let font = match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
@@ -249,7 +249,7 @@ fn main {
     // Reset scroll near top for clean visual screenshot
     scroll_ctrl.jump_to((0.0 : Float))
     let renderer = @g2d.Renderer2D::new(dev)
-    let rt = dev.create_render_target(w, h, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     tester.render_to_texture(
       renderer,
       rt,

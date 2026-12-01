@@ -52,8 +52,8 @@ fn edge_mae(
 fn main {
   try {
     let opts = @exwin.Options::parse("3d/taa")
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/taa", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/taa", validation=true, headless=true),
     )
     let desc = @t3d.RendererDesc::default().with_taa(true).with_msaa(false)
     let renderer = @t3d.Renderer3D::new(dev, desc=desc)
@@ -99,7 +99,7 @@ fn main {
     scene.set_position(cam.node(), @tmath.Vec3::new(0.0, 0.6, 6.0))
     scene.look_at(cam.node(), @tmath.Vec3::new(0.0, 0.0, 0.0))
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
 
     // Supersampled reference: average the eight jitter phases with history off.
     renderer.set_taa_history_weight(0.0)

@@ -6,19 +6,19 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/uniform")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI Uniform", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI Uniform", validation=true, headless=!show_win),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/uniform/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/uniform/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
-    let ubo = dev.create_buffer(16, @tycho.BufferKind::Uniform)
-    ubo.upload_floats([(0.2 : Float), (0.8 : Float), (0.4 : Float), (1.0 : Float)])
+    let ubo = dev.create_buffer(16, @rhi.BufferKind::Uniform)
+    ubo.upload_floats([(0.2 : Float), (0.8 : Float), (0.4 : Float), (1.0 : Float)], 0, -1)
     let mut pixels : FixedArray[Byte] = []
     let mut frames = 0
     if show_win {
@@ -27,7 +27,7 @@ fn main {
       while @exwin_rhi.next_frame(sc) {
         let cmd = sc.begin_frame()
         cmd.bind_pipeline(pipe)
-        cmd.bind_uniform(pipe, 0, ubo)
+        cmd.bind_uniform(pipe, 0, ubo, 0, -1)
         cmd.draw(3, 1)
         sc.end_frame(cmd)
         if frames == 0 {
@@ -39,19 +39,19 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
           uniform_slots=1,
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       let cmd = dev.begin_commands()
-      cmd.begin_render_pass([@tycho.RenderTargetDesc::new(rt)])
+      cmd.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id())], @rhi.DepthTargetDesc::new(0))
       cmd.bind_pipeline(pipe)
-      cmd.bind_uniform(pipe, 0, ubo)
+      cmd.bind_uniform(pipe, 0, ubo, 0, -1)
       cmd.draw(3, 1)
       cmd.end_render_pass()
       dev.end_commands(cmd)

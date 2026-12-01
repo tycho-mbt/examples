@@ -101,73 +101,71 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/rhi-texture")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/rhi-texture] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
     let vertex_buffer = dev.create_buffer_with(
       quad_vertices.length() * 4,
-      @tycho.BufferKind::Vertex,
-    )
-    vertex_buffer.upload_floats(quad_vertices)
+      @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+    vertex_buffer.upload_floats(quad_vertices, 0, -1)
     let texture = dev.create_texture_desc(
-      @tycho.TextureDesc::new(
+      @rhi.TextureDesc::new(
         2,
         2,
-        @tycho.TextureFormat::RGBA8,
-        usage=@tycho.TextureUsage::sampled().combine(@tycho.TextureUsage::copy_dst()),
+        @rhi.TextureFormat::RGBA8,
+        usage=@rhi.TextureUsage::sampled().combine(@rhi.TextureUsage::copy_dst()),
       ),
-      data=texels,
+      texels,
     )
     let sampler = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Nearest,
-        min=@tycho.Filter::Nearest,
-        mipmap=@tycho.Filter::Nearest,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Nearest,
+        min=@rhi.Filter::Nearest,
+        mipmap=@rhi.Filter::Nearest,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
-    let words = @tycho.wgsl_words(texture_wgsl)
-    let desc = @tycho.PipelineDesc::graphics(
+    let words = @wgpu.wgsl_words(texture_wgsl)
+    let desc = @rhi.PipelineDesc::graphics(
       words,
       words,
       vert_entry="vs_main",
       frag_entry="fs_main",
       vertex_layouts=[
-        @tycho.VertexBufferLayout::new(
+        @rhi.VertexBufferLayout::new(
           VERTEX_STRIDE,
-          [@tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0)],
+          [@rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0)],
         ),
       ],
       texture_slots=1,
       texture_bindings=[0],
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     )
     let rt = dev.create_render_target(
       VERIFY_WIDTH,
       VERIFY_HEIGHT,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(desc)
     let cmd = dev.begin_commands()
     cmd.render_pass(
-      [@tycho.RenderTargetDesc::new(rt)],
-      fn(pass : @tycho.RenderPass) {
+      [@rhi.RenderTargetDesc::new(rt.id())],
+      fn(pass : @rhi.RenderPass) {
         pass.bind_pipeline(pipe)
         pass.bind_texture(pipe, 0, texture, sampler)
-        pass.bind_vertex(0, vertex_buffer)
+        pass.bind_vertex(0, vertex_buffer, 0)
         pass.draw(quad_vertices.length() / 2, 1)
       },
     )
@@ -207,21 +205,21 @@ fn main {
     if opts.window {
       let sc = @exwin_rhi.open(dev, opts)
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           words,
           words,
           vert_entry="vs_main",
           frag_entry="fs_main",
           vertex_layouts=[
-            @tycho.VertexBufferLayout::new(
+            @rhi.VertexBufferLayout::new(
               VERTEX_STRIDE,
-              [@tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float2, 0)],
+              [@rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float2, 0)],
             ),
           ],
           texture_slots=1,
           texture_bindings=[0],
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )
@@ -229,7 +227,7 @@ fn main {
         let frame = sc.begin_frame()
         frame.bind_pipeline(swap_pipe)
         frame.bind_texture(swap_pipe, 0, texture, sampler)
-        frame.bind_vertex(0, vertex_buffer)
+        frame.bind_vertex(0, vertex_buffer, 0)
         frame.draw(quad_vertices.length() / 2, 1)
         sc.end_frame(frame)
       }

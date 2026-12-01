@@ -12,15 +12,15 @@ fn main {
       return
     }
 
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("window/wayland", validation=true, headless=false),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("window/wayland", validation=true, headless=false),
     )
     let sc = @exwin_rhi.open(
       dev,
       opts,
-      clear_color=@tycho.ClearColor::rgba(0.15, 0.55, 0.85, 1.0),
+      clear_color=@rhi.ClearColor::rgba(0.15, 0.55, 0.85, 1.0),
     ) catch {
-      @tycho.RhiError::SwapchainFailed(msg) => {
+      @rhi.RhiError::BackendFailed(msg) => {
         dev.destroy()
         println("[window/wayland] SKIP — \{msg}")
         return
@@ -32,9 +32,9 @@ fn main {
     }
     sc.set_title("window/wayland (Wayland)")
     let scale = sc.content_scale()
-    sc.set_cursor_mode(@tycho.CursorMode::Hidden)
-    sc.set_cursor_mode(@tycho.CursorMode::Locked)
-    sc.set_cursor_mode(@tycho.CursorMode::Normal)
+    sc.set_cursor_mode(@plat.CursorMode::Hidden)
+    sc.set_cursor_mode(@plat.CursorMode::Locked)
+    sc.set_cursor_mode(@plat.CursorMode::Normal)
     sc.set_fullscreen(true)
     sc.set_fullscreen(false)
 
@@ -44,7 +44,7 @@ fn main {
       let _ = i
       let _ = sc.poll_events()
       let cmd = sc.begin_frame_commands()
-      cmd.begin_swapchain_pass(sc)
+      cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
       cmd.end_swapchain_pass()
       sc.end_frame(cmd)
       px = sc.readback()
@@ -52,7 +52,7 @@ fn main {
     }
     let w = sc.width()
     let h = sc.height()
-    let is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+    let is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
     let mid = ((h / 2) * w + w / 2) * 4
     let r = if is_bgra { px[mid + 2].to_int() } else { px[mid].to_int() }
     let g = px[mid + 1].to_int()
@@ -62,7 +62,7 @@ fn main {
     if opts.window {
       while @exwin_rhi.next_frame(sc) {
         let cmd = sc.begin_frame_commands()
-        cmd.begin_swapchain_pass(sc)
+        cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
         cmd.end_swapchain_pass()
         sc.end_frame(cmd)
         frames = frames + 1

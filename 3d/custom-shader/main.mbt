@@ -7,8 +7,8 @@
 fn main {
   try {
     let opts = @exwin.Options::parse("3d/custom-shader")
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/custom-shader", validation=true, headless=true),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/custom-shader", validation=true, headless=true),
     )
     let renderer = @t3d.Renderer3D::new(dev)
     let scene = @t3d.Scene::new()
@@ -52,7 +52,7 @@ fn main {
     scene.set_position(cam.node(), @tmath.Vec3::new(0.0, 1.2, 5.0))
     scene.look_at(cam.node(), @tmath.Vec3::zero())
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
     renderer.render_offscreen(rt, scene, cam)
     let px = rt.readback()
     opts.capture(800, 600, px)

@@ -8,8 +8,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/mesh")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Mesh",
         validation=true,
         headless=!show_win,
@@ -20,33 +20,33 @@ fn main {
       dev.destroy()
       return
     }
-    let task_spv = @tycho.compile_glsl(
+    let task_spv = @shader.compile_glsl(
       "examples/rhi/mesh/shader.task",
-      @tycho.ShaderStage::Task,
+      @shader.ShaderStage::Task,
     )
-    let mesh_spv = @tycho.compile_glsl(
+    let mesh_spv = @shader.compile_glsl(
       "examples/rhi/mesh/shader.mesh",
-      @tycho.ShaderStage::Mesh,
+      @shader.ShaderStage::Mesh,
     )
-    let frag_spv = @tycho.compile_glsl(
+    let frag_spv = @shader.compile_glsl(
       "examples/rhi/mesh/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let pipe = dev.create_mesh_pipeline(
-      @tycho.MeshPipelineDesc::new(
+      @rhi.MeshPipelineDesc::new(
         mesh_spv,
         frag_spv,
         task=task_spv,
         storage_slots=1,
         push_constant_size=20,
-        color_format=@tycho.TextureFormat::RGBA8,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
 
     let ssbo = dev.create_buffer_with(
       48,
-      @tycho.BufferKind::Storage,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Storage,
+      @rhi.MemoryLocation::GpuOnly,
     )
     ssbo.upload_floats([
       (-0.35 : Float),
@@ -61,25 +61,25 @@ fn main {
       (0.5 : Float),
       (0.0 : Float),
       (1.0 : Float),
-    ])
+    ], 0, -1)
     let indirect_buf = dev.create_buffer_with(
       12,
-      @tycho.BufferKind::Indirect,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Indirect,
+      @rhi.MemoryLocation::GpuOnly,
     )
     indirect_buf.upload_floats([
       Float::reinterpret_from_int(1),
       Float::reinterpret_from_int(1),
       Float::reinterpret_from_int(1),
-    ])
+    ], 0, -1)
 
-    let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(rt, clear_color=@tycho.ClearColor::black()),
-    ])
+      @rhi.RenderTargetDesc::new(rt.id(), clear_color=@rhi.ClearColor::black()),
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
-    cmd.bind_storage(pipe, 0, ssbo)
+    cmd.bind_storage(pipe, 0, ssbo, 0, -1)
     // Left red triangle via direct draw_mesh_tasks
     cmd.push_constants_floats(pipe, [
       (0.95 : Float),
@@ -87,7 +87,7 @@ fn main {
       (0.05 : Float),
       (1.0 : Float),
       (-0.5 : Float),
-    ])
+    ], 0)
     cmd.draw_mesh_tasks(1, 1, 1)
     // Right green triangle via draw_mesh_tasks_indirect
     cmd.push_constants_floats(pipe, [
@@ -96,8 +96,8 @@ fn main {
       (0.1 : Float),
       (1.0 : Float),
       (0.5 : Float),
-    ])
-    cmd.draw_mesh_tasks_indirect(indirect_buf, 1)
+    ], 0)
+    cmd.draw_mesh_tasks_indirect(indirect_buf, 1, 0, 0)
     cmd.end_render_pass()
     dev.end_commands(cmd)
 

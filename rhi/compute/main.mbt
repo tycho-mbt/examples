@@ -14,18 +14,18 @@ fn float_at(data : Bytes, i : Int) -> Float {
 ///|
 fn main {
   try {
-    let dev = @tycho.Device::new("Tycho RHI Compute", true)
-    let spv = @tycho.compile_glsl(
+    let dev = @rhi.Device::new("Tycho RHI Compute", true)
+    let spv = @shader.compile_glsl(
       "examples/rhi/compute/shader.comp",
-      @tycho.ShaderStage::Compute,
+      @shader.ShaderStage::Compute,
     )
-    let pipe = dev.create_compute_pipeline(spv, 0, 1)
-    let src = dev.create_buffer(64, @tycho.BufferKind::Storage)
-    let dst = dev.create_buffer(64, @tycho.BufferKind::Storage)
+    let pipe = dev.create_compute_pipeline(spv, 0, 1, 0, 0, 0)
+    let src = dev.create_buffer(64, @rhi.BufferKind::Storage)
+    let dst = dev.create_buffer(64, @rhi.BufferKind::Storage)
     let fence = dev.create_fence(false)
     let cmd = dev.begin_commands()
     cmd.bind_pipeline(pipe)
-    cmd.bind_storage(pipe, 0, src)
+    cmd.bind_storage(pipe, 0, src, 0, -1)
     cmd.dispatch(16, 1, 1)
     cmd.barrier()
     cmd.copy_buffer(src, dst, 64)

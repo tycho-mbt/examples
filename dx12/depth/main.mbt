@@ -56,7 +56,7 @@ fn is_green(rgb : (Int, Int, Int)) -> Bool {
 fn main {
   let opts = @exwin.Options::parse("dx12/depth")
   try {
-    if !@tycho.dx12_available() {
+    if !@dx12.available() {
       println("[dx12/depth] SKIP — d3d12.dll / dxgi.dll not loadable on this host")
       return
     }
@@ -71,49 +71,48 @@ fn main {
       println("[dx12/depth] FAIL — DXIL padding is not 4-byte aligned")
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "dx12/depth",
         validation=true,
         headless=true,
-        backend=@tycho.BackendKind::Dx12,
+        backend=@rhi.BackendKind::Dx12,
       ),
     )
-    let rt = dev.create_render_target(WIDTH, HEIGHT, @tycho.TextureFormat::RGBA8)
-    let depth = dev.create_depth_texture(WIDTH, HEIGHT)
+    let rt = dev.create_render_target(WIDTH, HEIGHT, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+    let depth = dev.create_depth_texture(WIDTH, HEIGHT, @rhi.SampleCount::X1)
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         shader_vs_dxil,
         shader_fs_dxil,
         uniform_slots=1,
-        color_format=@tycho.TextureFormat::RGBA8,
-        depth_format=@tycho.TextureFormat::Depth32F,
+        color_format=@rhi.TextureFormat::RGBA8,
+        depth_format=@rhi.TextureFormat::Depth32F,
         depth_test=true,
         depth_write=true,
       ),
     )
-    let near = dev.create_buffer(32, @tycho.BufferKind::Uniform)
-    near.upload_floats(uniform_block(TINT_GREEN_R, TINT_GREEN_G, TINT_GREEN_B, 0.25))
-    let far = dev.create_buffer(32, @tycho.BufferKind::Uniform)
-    far.upload_floats(uniform_block(TINT_RED_R, TINT_RED_G, TINT_RED_B, 0.75))
+    let near = dev.create_buffer(32, @rhi.BufferKind::Uniform)
+    near.upload_floats(uniform_block(TINT_GREEN_R, TINT_GREEN_G, TINT_GREEN_B, 0.25), 0, -1)
+    let far = dev.create_buffer(32, @rhi.BufferKind::Uniform)
+    far.upload_floats(uniform_block(TINT_RED_R, TINT_RED_G, TINT_RED_B, 0.75), 0, -1)
 
     // Draws the same triangle twice, in the order given, into a freshly cleared
     // target; returns the readback of the centre pixel.
-    let render = fn(first : @tycho.Buffer, second : @tycho.Buffer) -> (Int, Int, Int) raise @tycho.RhiError {
+    let render = fn(first : @rhi.Buffer, second : @rhi.Buffer) -> (Int, Int, Int) raise @rhi.RhiError {
       let cmd = dev.begin_commands()
       cmd.begin_render_pass(
         [
-          @tycho.RenderTargetDesc::new(
-            rt,
-            clear_color=@tycho.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
+          @rhi.RenderTargetDesc::new(rt.id(),
+            clear_color=@rhi.ClearColor::rgba(0.05, 0.05, 0.1, 1.0),
           ),
         ],
-        depth=@tycho.DepthTargetDesc::new(depth),
+        @rhi.DepthTargetDesc::new(depth.id()),
       )
       cmd.bind_pipeline(pipe)
-      cmd.bind_uniform(pipe, 0, first)
+      cmd.bind_uniform(pipe, 0, first, 0, -1)
       cmd.draw(3, 1)
-      cmd.bind_uniform(pipe, 0, second)
+      cmd.bind_uniform(pipe, 0, second, 0, -1)
       cmd.draw(3, 1)
       cmd.end_render_pass()
       dev.end_commands(cmd)

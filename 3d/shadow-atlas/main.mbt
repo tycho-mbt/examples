@@ -30,8 +30,8 @@ fn spot_node75(
 ///|
 fn build_scene75(
   renderer : @t3d.Renderer3D,
-  dev : @tycho.Device,
-) -> (@t3d.Scene, @t3d.CameraId, @tycho.Texture) raise {
+  dev : @rhi.Device,
+) -> (@t3d.Scene, @t3d.CameraId, @rhi.Texture) raise {
   let scene = @t3d.Scene::new()
   let ground = renderer.upload_mesh(@tgeo.box(width=22.0, height=0.2, depth=22.0))
   let _ = renderer.create_pbr_node(
@@ -135,8 +135,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/shadow-atlas")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("3d/shadow-atlas", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("3d/shadow-atlas", validation=true, headless=!show_win),
     )
     let r_on = @t3d.Renderer3D::new(dev)
     let r_off = @t3d.Renderer3D::new(
@@ -147,7 +147,7 @@ fn main {
     let (scene_off, cam_off, env_off) = build_scene75(r_off, dev)
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       r_on.render_offscreen( rt,scene_on, cam_on)
       let px_on = rt.readback()
       let passes = r_on.stats().shadow_passes

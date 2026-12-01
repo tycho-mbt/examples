@@ -236,11 +236,11 @@ fn UiBatcher::push_icon(
 ///|
 fn UiBatcher::record(
   self : UiBatcher,
-  cmd : @tycho.CommandBuffer,
-  pipe : @tycho.Pipeline,
-  ssbo : @tycho.Buffer,
-  atlas : @tycho.Texture,
-  sampler : @tycho.Sampler,
+  cmd : @rhi.CommandBuffer,
+  pipe : @rhi.Pipeline,
+  ssbo : @rhi.Buffer,
+  atlas : @rhi.Texture,
+  sampler : @rhi.Sampler,
   vp_w : Int,
   vp_h : Int,
   ssbo_offset? : Int = 0,
@@ -251,11 +251,11 @@ fn UiBatcher::record(
     return
   }
   cmd.bind_pipeline(pipe)
-  cmd.bind_storage(pipe, 0, ssbo, offset=ssbo_offset, size=ssbo_size)
+  cmd.bind_storage(pipe, 0, ssbo, ssbo_offset, ssbo_size)
   cmd.bind_texture(pipe, 0, atlas, sampler)
   let fw = Float::from_int(vp_w)
   let fh = Float::from_int(vp_h)
-  cmd.push_constants_floats(pipe, [fw, fh, (1.0 : Float) / fw, (1.0 : Float) / fh])
+  cmd.push_constants_floats(pipe, [fw, fh, (1.0 : Float) / fw, (1.0 : Float) / fh], 0)
   for b in self.batches {
     cmd.set_scissor(b.cx, b.cy, b.cw, b.ch)
     cmd.draw_instanced(6, b.count, 0, b.first)
@@ -575,62 +575,61 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/2d-sdf-batch")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho 2D SDF Atlas Batcher",
         validation=true,
         headless=!show_win,
       ),
     )
 
-    let vert_spv = @tycho.compile_glsl(
+    let vert_spv = @shader.compile_glsl(
       "examples/rhi/2d-sdf-batch/sdf2d.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag_spv = @tycho.compile_glsl(
+    let frag_spv = @shader.compile_glsl(
       "examples/rhi/2d-sdf-batch/sdf2d.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let atlas = dev.create_texture(256, 128, build_ui_atlas())
     let sampler = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        address=@tycho.AddressMode::ClampToEdge,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        address=@rhi.AddressMode::ClampToEdge,
       ),
     )
 
     // --- Phase 1: Visual 2D UI Dashboard + SDF / Atlas / Scissor Verification ---
     let dash_w = 800
     let dash_h = 600
-    let dash_rt = dev.create_render_target(dash_w, dash_h, @tycho.TextureFormat::RGBA8)
+    let dash_rt = dev.create_render_target(dash_w, dash_h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dash_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert_spv,
         frag_spv,
-        blend_mode=@tycho.BlendMode::Premultiplied,
-        cull_mode=@tycho.CullMode::None,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Premultiplied,
+        cull_mode=@rhi.CullMode::None,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
     let dash_batcher = UiBatcher::new(64)
     let dash_ssbo = dev.create_buffer_with(
       64 * QUAD_BYTES,
-      @tycho.BufferKind::Storage,
-      location=@tycho.MemoryLocation::CpuToGpu,
+      @rhi.BufferKind::Storage,
+      @rhi.MemoryLocation::CpuToGpu,
     )
     populate_dashboard(dash_batcher, dash_w, dash_h, (-1.0 : Float), (-1.0 : Float), 0)
-    dash_ssbo.upload_floats(dash_batcher.data, count=dash_batcher.count * QUAD_FLOATS)
+    dash_ssbo.upload_floats(dash_batcher.data, dash_batcher.count * QUAD_FLOATS, -1)
 
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([
-      @tycho.RenderTargetDesc::new(
-        dash_rt,
-        load_op=@tycho.LoadOp::Clear,
-        store_op=@tycho.StoreOp::Store,
-        clear_color=@tycho.ClearColor::black(),
+      @rhi.RenderTargetDesc::new(dash_rt.id(),
+        load_op=@rhi.LoadOp::Clear,
+        store_op=@rhi.StoreOp::Store,
+        clear_color=@rhi.ClearColor::black(),
       ),
-    ])
+    ], @rhi.DepthTargetDesc::new(0))
     cmd.set_viewport(0.0, 0.0, Float::from_int(dash_w), Float::from_int(dash_h))
     dash_batcher.record(cmd, dash_pipe, dash_ssbo, atlas, sampler, dash_w, dash_h)
     cmd.end_render_pass()
@@ -674,23 +673,23 @@ fn main {
     let stress_quads = 2000
     let frame_bytes = stress_quads * QUAD_BYTES
     let frames = 30
-    let stress_rt = dev.create_render_target(stress_w, stress_h, @tycho.TextureFormat::RGBA8)
+    let stress_rt = dev.create_render_target(stress_w, stress_h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let stress_pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::from_spirv(
+      @rhi.PipelineDesc::from_spirv(
         vert_spv,
         frag_spv,
-        blend_mode=@tycho.BlendMode::Premultiplied,
-        cull_mode=@tycho.CullMode::None,
-        color_format=@tycho.TextureFormat::RGBA8,
+        blend_mode=@rhi.BlendMode::Premultiplied,
+        cull_mode=@rhi.CullMode::None,
+        color_format=@rhi.TextureFormat::RGBA8,
       ),
     )
     let stress_batcher = UiBatcher::new(stress_quads)
     let ring_ssbo = dev.create_buffer_with(
       2 * frame_bytes,
-      @tycho.BufferKind::Storage,
-      location=@tycho.MemoryLocation::CpuToGpu,
+      @rhi.BufferKind::Storage,
+      @rhi.MemoryLocation::CpuToGpu,
     )
-    let fences : FixedArray[@tycho.Fence] = [
+    let fences : FixedArray[@rhi.Fence] = [
       dev.create_fence(true),
       dev.create_fence(true),
     ]
@@ -715,8 +714,8 @@ fn main {
       let t_up0 = @env.now()
       ring_ssbo.upload_floats(
         stress_batcher.data,
-        offset=slot_off,
-        count=stress_batcher.count * QUAD_FLOATS,
+        slot_off,
+        stress_batcher.count * QUAD_FLOATS,
       )
       let t_up1 = @env.now()
       total_upload_ms = total_upload_ms + (t_up1 - t_up0).to_int()
@@ -724,15 +723,14 @@ fn main {
       let t_rec0 = @env.now()
       let scmd = dev.begin_commands()
       scmd.reset_timestamps(ts)
-      scmd.write_timestamp(ts, 0, at_start=true)
+      scmd.write_timestamp(ts, 0, true)
       scmd.begin_render_pass([
-        @tycho.RenderTargetDesc::new(
-          stress_rt,
-          load_op=@tycho.LoadOp::Clear,
-          store_op=@tycho.StoreOp::Store,
-          clear_color=@tycho.ClearColor::black(),
+        @rhi.RenderTargetDesc::new(stress_rt.id(),
+          load_op=@rhi.LoadOp::Clear,
+          store_op=@rhi.StoreOp::Store,
+          clear_color=@rhi.ClearColor::black(),
         ),
-      ])
+      ], @rhi.DepthTargetDesc::new(0))
       scmd.set_viewport(0.0, 0.0, Float::from_int(stress_w), Float::from_int(stress_h))
       stress_batcher.record(
         scmd,
@@ -746,7 +744,7 @@ fn main {
         ssbo_size=frame_bytes,
       )
       scmd.end_render_pass()
-      scmd.write_timestamp(ts, 1)
+      scmd.write_timestamp(ts, 1, false)
       dev.submit_commands(scmd, fences[slot])
       let t_rec1 = @env.now()
       total_record_ms = total_record_ms + (t_rec1 - t_rec0).to_int()
@@ -781,11 +779,11 @@ fn main {
     if show_win {
       let sc = @exwin_rhi.open(dev, opts)
       let win_pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::from_spirv(
+        @rhi.PipelineDesc::from_spirv(
           vert_spv,
           frag_spv,
-          blend_mode=@tycho.BlendMode::Premultiplied,
-          cull_mode=@tycho.CullMode::None,
+          blend_mode=@rhi.BlendMode::Premultiplied,
+          cull_mode=@rhi.CullMode::None,
           color_format=sc.color_format(),
         ),
       )
@@ -793,8 +791,8 @@ fn main {
       let win_frame_bytes = 64 * QUAD_BYTES
       let win_ring_ssbo = dev.create_buffer_with(
         2 * win_frame_bytes,
-        @tycho.BufferKind::Storage,
-        location=@tycho.MemoryLocation::CpuToGpu,
+        @rhi.BufferKind::Storage,
+        @rhi.MemoryLocation::CpuToGpu,
       )
       let mut tick = 0
       while @exwin_rhi.next_frame(sc) {
@@ -813,11 +811,11 @@ fn main {
         )
         win_ring_ssbo.upload_floats(
           win_batcher.data,
-          offset=slot_off,
-          count=win_batcher.count * QUAD_FLOATS,
+          slot_off,
+          win_batcher.count * QUAD_FLOATS,
         )
         let wcmd = sc.begin_frame_commands()
-        wcmd.begin_swapchain_pass(sc)
+        wcmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
         win_batcher.record(
           wcmd,
           win_pipe,

@@ -17,19 +17,19 @@ fn float_at(data : Bytes, i : Int) -> Float {
 fn main {
   try {
     // 1. Headless device + capabilities + GpuOnly buffer with offset upload
-    let dev_h = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI Hardening Headless", validation=true, headless=true),
+    let dev_h = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI Hardening Headless", validation=true, headless=true),
     )
     let caps = dev_h.capabilities()
     let caps_ok = caps.device_name != "" && caps.max_image_dimension_2d >= 4096
 
     let gpu_buf = dev_h.create_buffer_with(
       32,
-      @tycho.BufferKind::Storage,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Storage,
+      @rhi.MemoryLocation::GpuOnly,
     )
-    gpu_buf.upload_floats([(1.0 : Float), (2.0 : Float), (3.0 : Float), (4.0 : Float)], offset=0)
-    gpu_buf.upload_floats([(5.0 : Float), (6.0 : Float), (7.0 : Float), (8.0 : Float)], offset=16)
+    gpu_buf.upload_floats([(1.0 : Float), (2.0 : Float), (3.0 : Float), (4.0 : Float)], 0, -1)
+    gpu_buf.upload_floats([(5.0 : Float), (6.0 : Float), (7.0 : Float), (8.0 : Float)], 16, -1)
     let dl = gpu_buf.download()
     let mut gpu_buf_ok = true
     for i = 0; i < 8; i = i + 1 {
@@ -43,15 +43,15 @@ fn main {
     // row/column-major mix-up cannot hide behind a symmetric identity matrix.
     let mat_buf = dev_h.create_buffer_with(
       64,
-      @tycho.BufferKind::Storage,
-      location=@tycho.MemoryLocation::GpuOnly,
+      @rhi.BufferKind::Storage,
+      @rhi.MemoryLocation::GpuOnly,
     )
     let probe_mat = @tmath.Mat4::from_scale_rotation_translation(
       @tmath.Vec3::new(2.0, 0.5, 3.0),
       @tmath.Quat::from_axis_angle(@tmath.Vec3::new(0.3, 1.0, -0.2), 0.7),
       @tmath.Vec3::new(4.0, -2.0, 1.5),
     )
-    mat_buf.upload_mat4(probe_mat)
+    mat_buf.upload_mat4(probe_mat, 0)
     let mat_bytes = mat_buf.download()
     let mat_want = probe_mat.to_cols_array()
     let mut mat_ok = true
@@ -63,8 +63,8 @@ fn main {
     mat_buf.destroy()
 
     // Deferred deletion across submit_commands + Fence::wait() without wait_idle()
-    let async_buf = dev_h.create_buffer_with(256, @tycho.BufferKind::Storage)
-    async_buf.upload_floats([(1.0 : Float), (2.0 : Float), (3.0 : Float), (4.0 : Float)])
+    let async_buf = dev_h.create_buffer_with(256, @rhi.BufferKind::Storage, @rhi.MemoryLocation::CpuToGpu)
+    async_buf.upload_floats([(1.0 : Float), (2.0 : Float), (3.0 : Float), (4.0 : Float)], 0, -1)
     let fence = dev_h.create_fence(false)
     let acmd = dev_h.begin_commands()
     acmd.barrier()
@@ -80,8 +80,8 @@ fn main {
     // Deferred deletion stress on headless device
     for i = 0; i < 30; i = i + 1 {
       let _ = i
-      let tmp_b = dev_h.create_buffer(256, @tycho.BufferKind::Uniform)
-      let tmp_t = dev_h.create_render_target(16, 16, @tycho.TextureFormat::RGBA8)
+      let tmp_b = dev_h.create_buffer(256, @rhi.BufferKind::Uniform)
+      let tmp_t = dev_h.create_render_target(16, 16, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       tmp_b.destroy()
       tmp_t.destroy()
     }
@@ -93,25 +93,25 @@ fn main {
     // 2. Dynamic descriptor pool expansion (40+ draws in 1 frame): headless by default, `--window` for screen
     let opts = @exwin.Options::parse("rhi/hardening")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new("Tycho RHI Hardening", validation=true, headless=!show_win),
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new("Tycho RHI Hardening", validation=true, headless=!show_win),
     )
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/hardening/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/hardening/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
 
-    let ubos : Array[@tycho.Buffer] = []
+    let ubos : Array[@rhi.Buffer] = []
     for i = 0; i < 40; i = i + 1 {
-      let u = dev.create_buffer(16, @tycho.BufferKind::Uniform)
+      let u = dev.create_buffer(16, @rhi.BufferKind::Uniform)
       if i == 39 {
-        u.upload_floats([(0.1 : Float), (0.9 : Float), (0.2 : Float), (1.0 : Float)])
+        u.upload_floats([(0.1 : Float), (0.9 : Float), (0.2 : Float), (1.0 : Float)], 0, -1)
       } else {
-        u.upload_floats([(0.9 : Float), (0.1 : Float), (0.1 : Float), (1.0 : Float)])
+        u.upload_floats([(0.9 : Float), (0.1 : Float), (0.1 : Float), (1.0 : Float)], 0, -1)
       }
       ubos.push(u)
     }
@@ -119,32 +119,32 @@ fn main {
     let mut pixels : FixedArray[Byte] = []
     let mut scale = 1.0
     let mut is_fs = false
-    let keys_ok = @tycho.KeyCode::W.to_keysym() != 0 &&
-      @tycho.KeyCode::F1.to_keysym() != 0 &&
-      @tycho.KeyCode::LShift.to_keysym() != 0
+    let keys_ok = @plat.KeyCode::W.to_keysym() != 0 &&
+      @plat.KeyCode::F1.to_keysym() != 0 &&
+      @plat.KeyCode::LShift.to_keysym() != 0
     let mut is_bgra = false
     if show_win {
-      let sc = @exwin_rhi.open(dev, opts, present_mode=@tycho.PresentMode::Mailbox)
-      is_bgra = sc.color_format() == @tycho.TextureFormat::BGRA8
+      let sc = @exwin_rhi.open(dev, opts, present_mode=@rhi.PresentMode::Mailbox)
+      is_bgra = sc.color_format() == @rhi.TextureFormat::BGRA8
       let pipe = sc.create_pipeline(vert, frag, 1)
       scale = sc.content_scale()
       is_fs = sc.is_fullscreen()
-      sc.set_cursor_mode(@tycho.CursorMode::Hidden)
-      sc.set_cursor_mode(@tycho.CursorMode::Normal)
+      sc.set_cursor_mode(@plat.CursorMode::Hidden)
+      sc.set_cursor_mode(@plat.CursorMode::Normal)
       let mut f = 0
       while @exwin_rhi.next_frame(sc) {
-        let transient = dev.create_buffer(128, @tycho.BufferKind::Uniform)
+        let transient = dev.create_buffer(128, @rhi.BufferKind::Uniform)
         transient.destroy()
-        let inflight_ubo = dev.create_buffer(64, @tycho.BufferKind::Uniform)
-        inflight_ubo.upload_floats([(0.0 : Float), (0.9 : Float), (0.1 : Float), (1.0 : Float)])
+        let inflight_ubo = dev.create_buffer(64, @rhi.BufferKind::Uniform)
+        inflight_ubo.upload_floats([(0.0 : Float), (0.9 : Float), (0.1 : Float), (1.0 : Float)], 0, -1)
         let cmd = sc.begin_frame_commands()
-        cmd.begin_swapchain_pass(sc)
+        cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
         cmd.bind_pipeline(pipe)
         for i = 0; i < 40; i = i + 1 {
-          cmd.bind_uniform(pipe, 0, ubos[i])
+          cmd.bind_uniform(pipe, 0, ubos[i], 0, -1)
           cmd.draw(3, 1)
         }
-        cmd.bind_uniform(pipe, 0, inflight_ubo)
+        cmd.bind_uniform(pipe, 0, inflight_ubo, 0, -1)
         cmd.draw(3, 1)
         cmd.end_swapchain_pass()
         sc.end_frame(cmd)
@@ -158,29 +158,29 @@ fn main {
       pipe.destroy()
       sc.destroy()
     } else {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
       let pipe = dev.create_graphics_pipeline(
-        @tycho.PipelineDesc::new(
+        @rhi.PipelineDesc::new(
           vert,
           frag,
           uniform_slots=1,
-          color_format=@tycho.TextureFormat::RGBA8,
+          color_format=@rhi.TextureFormat::RGBA8,
         ),
       )
       for f = 0; f < 6; f = f + 1 {
-        let transient = dev.create_buffer(128, @tycho.BufferKind::Uniform)
+        let transient = dev.create_buffer(128, @rhi.BufferKind::Uniform)
         transient.destroy()
-        let inflight_ubo = dev.create_buffer(64, @tycho.BufferKind::Uniform)
-        inflight_ubo.upload_floats([(0.0 : Float), (0.9 : Float), (0.1 : Float), (1.0 : Float)])
+        let inflight_ubo = dev.create_buffer(64, @rhi.BufferKind::Uniform)
+        inflight_ubo.upload_floats([(0.0 : Float), (0.9 : Float), (0.1 : Float), (1.0 : Float)], 0, -1)
         let fence = dev.create_fence(false)
         let cmd = dev.begin_commands()
-        cmd.begin_render_pass([@tycho.RenderTargetDesc::new(rt)])
+        cmd.begin_render_pass([@rhi.RenderTargetDesc::new(rt.id())], @rhi.DepthTargetDesc::new(0))
         cmd.bind_pipeline(pipe)
         for i = 0; i < 40; i = i + 1 {
-          cmd.bind_uniform(pipe, 0, ubos[i])
+          cmd.bind_uniform(pipe, 0, ubos[i], 0, -1)
           cmd.draw(3, 1)
         }
-        cmd.bind_uniform(pipe, 0, inflight_ubo)
+        cmd.bind_uniform(pipe, 0, inflight_ubo, 0, -1)
         cmd.draw(3, 1)
         cmd.end_render_pass()
         dev.submit_commands(cmd, fence)

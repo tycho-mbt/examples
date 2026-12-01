@@ -46,8 +46,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("geometry/primitives")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "geometry/primitives",
         validation=true,
         headless=!show_win,
@@ -242,7 +242,7 @@ fn main {
     let cam_node = scene.add_camera(cam, transform=orbit.transform())
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       renderer.render_offscreen( rt,scene, cam_node)
       let px = rt.readback()
       let mut lit = 0

@@ -2,12 +2,12 @@
 package "laplaceliu/tycho_vulkan_examples/exwin_2d"
 
 import {
-  "laplaceliu/tycho",
+  "laplaceliu/tycho/rhi",
   "laplaceliu/tycho_2d",
 }
 
 // Values
-pub fn fit(@tycho_2d.DisplayList, Int32, Int32, @tycho.Swapchain) -> @tycho_2d.DisplayList
+pub fn fit(@tycho_2d.DisplayList, Int32, Int32, @rhi.Swapchain) -> @tycho_2d.DisplayList
 
 // Errors
 

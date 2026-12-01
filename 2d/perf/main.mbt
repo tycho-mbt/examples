@@ -8,8 +8,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("2d/perf")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "2d/perf",
         validation=true,
         headless=!show_win,
@@ -118,7 +118,7 @@ fn main {
 
     let dl = c.finish()
     let renderer = @g2d.Renderer2D::new(dev)
-    let rt = dev.create_render_target(w, h, @tycho.TextureFormat::RGBA8)
+    let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     renderer.render_offscreen( rt,dl, clear_color=@g2d.Color::from_rgba8(18, 22, 34))
     if opts.screenshot != "" {
       let px = rt.readback()
@@ -150,7 +150,7 @@ fn main {
         dev,
         opts,
         depth=true,
-        depth_format=@tycho.TextureFormat::Depth24Stencil8,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
         clear_color=cc.to_clear_color(),
       )
       while @exwin_rhi.next_frame(sc) {

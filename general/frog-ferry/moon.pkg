@@ -2,7 +2,8 @@ pkgtype(kind: "executable")
 
 import {
   "moonbitlang/core/env" @env,
-  "laplaceliu/tycho" @tycho,
+  "laplaceliu/tycho/rhi" @rhi,
+  "laplaceliu/tycho/plat" @plat,
   "laplaceliu/tycho_shader" @shader,
   "laplaceliu/tycho_2d" @g2d,
   "laplaceliu/tycho_3d" @t3d,
@@ -12,3 +13,8 @@ import {
   "laplaceliu/tycho_vulkan_examples/exwin_rhi" @exwin_rhi,
   "laplaceliu/tycho_vulkan_examples/fonts" @fonts,
 }
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

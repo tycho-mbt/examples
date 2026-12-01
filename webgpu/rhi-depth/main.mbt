@@ -108,80 +108,78 @@ fn rgb_text(c : (Int, Int, Int)) -> String {
 fn main {
   let opts = @exwin.Options::parse("webgpu/rhi-depth")
   try {
-    if !@tycho.webgpu_available() {
+    if !@wgpu.available() {
       println(
         "[webgpu/rhi-depth] SKIP — libwgpu_native / libwebgpu_dawn is not loadable on this host",
       )
       return
     }
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         opts.name,
         validation=true,
         headless=!opts.window,
-        backend=@tycho.BackendKind::WebGpu,
+        backend=@rhi.BackendKind::WebGpu,
       ),
     )
     let vertex_buffer = dev.create_buffer_with(
       depth_vertices.length() * 4,
-      @tycho.BufferKind::Vertex,
-    )
-    vertex_buffer.upload_floats(depth_vertices)
-    let words = @tycho.wgsl_words(depth_wgsl)
-    let desc = @tycho.PipelineDesc::graphics(
+      @rhi.BufferKind::Vertex, @rhi.MemoryLocation::CpuToGpu)
+    vertex_buffer.upload_floats(depth_vertices, 0, -1)
+    let words = @wgpu.wgsl_words(depth_wgsl)
+    let desc = @rhi.PipelineDesc::graphics(
       words,
       words,
       vert_entry="vs_main",
       frag_entry="fs_main",
       vertex_layouts=[
-        @tycho.VertexBufferLayout::new(
+        @rhi.VertexBufferLayout::new(
           VERTEX_STRIDE,
           [
-            @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float3, 0),
-            @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float3, 12),
+            @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float3, 0),
+            @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float3, 12),
           ],
         ),
       ],
-      depth_stencil=@tycho.DepthStencilState::new(
+      depth_stencil=@rhi.DepthStencilState::new(
         depth_test=true,
         write=true,
-        compare=@tycho.CompareOp::Less,
-        format=@tycho.TextureFormat::Depth32F,
+        compare=@rhi.CompareOp::Less,
+        format=@rhi.TextureFormat::Depth32F,
       ),
       color_targets=[
-        @tycho.ColorTargetState::new(format=@tycho.TextureFormat::RGBA8),
+        @rhi.ColorTargetState::new(format=@rhi.TextureFormat::RGBA8),
       ],
     )
     let rt = dev.create_render_target(
       VERIFY_WIDTH,
       VERIFY_HEIGHT,
-      @tycho.TextureFormat::RGBA8,
-    )
+      @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let depth = dev.create_texture_desc(
-      @tycho.TextureDesc::new(
+      @rhi.TextureDesc::new(
         VERIFY_WIDTH,
         VERIFY_HEIGHT,
-        @tycho.TextureFormat::Depth32F,
-        usage=@tycho.TextureUsage::render_attachment(),
+        @rhi.TextureFormat::Depth32F,
+        usage=@rhi.TextureUsage::render_attachment(),
       ),
+      b"",
     )
     let pipe = dev.create_graphics_pipeline(desc)
     let cmd = dev.begin_commands()
     cmd.render_pass(
       [
-        @tycho.RenderTargetDesc::new(
-          rt,
-          clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        @rhi.RenderTargetDesc::new(rt.id(),
+          clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
         ),
       ],
-      depth=@tycho.DepthTargetDesc::new(depth, clear_depth=(1.0 : Float)),
-      fn(pass : @tycho.RenderPass) {
+      depth=@rhi.DepthTargetDesc::new(depth.id(), clear_depth=(1.0 : Float)),
+      fn(pass : @rhi.RenderPass) {
         pass.bind_pipeline(pipe)
         // Near first, far second: the far quad only stays out of the overlap when
         // the depth test actually rejects it.
-        pass.bind_vertex(0, vertex_buffer)
+        pass.bind_vertex(0, vertex_buffer, 0)
         pass.draw(VERTEX_BYTES, 1)
-        pass.bind_vertex(0, vertex_buffer, offset=VERTEX_BYTES * VERTEX_STRIDE)
+        pass.bind_vertex(0, vertex_buffer, VERTEX_BYTES * VERTEX_STRIDE)
         pass.draw(VERTEX_BYTES, 1)
       },
     )
@@ -223,41 +221,41 @@ fn main {
         dev,
         opts,
         depth=true,
-        depth_format=@tycho.TextureFormat::Depth32F,
-        clear_color=@tycho.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
+        depth_format=@rhi.TextureFormat::Depth32F,
+        clear_color=@rhi.ClearColor::rgba(0.1, 0.2, 0.4, 1.0),
       )
       let swap_pipe = sc.create_pipeline_desc(
-        @tycho.PipelineDesc::graphics(
+        @rhi.PipelineDesc::graphics(
           words,
           words,
           vert_entry="vs_main",
           frag_entry="fs_main",
           vertex_layouts=[
-            @tycho.VertexBufferLayout::new(
+            @rhi.VertexBufferLayout::new(
               VERTEX_STRIDE,
               [
-                @tycho.VertexAttribute::new(0, @tycho.VertexFormat::Float3, 0),
-                @tycho.VertexAttribute::new(1, @tycho.VertexFormat::Float3, 12),
+                @rhi.VertexAttribute::new(0, @rhi.VertexFormat::Float3, 0),
+                @rhi.VertexAttribute::new(1, @rhi.VertexFormat::Float3, 12),
               ],
             ),
           ],
-          depth_stencil=@tycho.DepthStencilState::new(
+          depth_stencil=@rhi.DepthStencilState::new(
             depth_test=true,
             write=true,
-            compare=@tycho.CompareOp::Less,
-            format=@tycho.TextureFormat::Depth32F,
+            compare=@rhi.CompareOp::Less,
+            format=@rhi.TextureFormat::Depth32F,
           ),
           color_targets=[
-            @tycho.ColorTargetState::new(format=sc.color_format()),
+            @rhi.ColorTargetState::new(format=sc.color_format()),
           ],
         ),
       )
       while @exwin_rhi.next_frame(sc) {
         let frame = sc.begin_frame()
         frame.bind_pipeline(swap_pipe)
-        frame.bind_vertex(0, vertex_buffer)
+        frame.bind_vertex(0, vertex_buffer, 0)
         frame.draw(VERTEX_BYTES, 1)
-        frame.bind_vertex(0, vertex_buffer, offset=VERTEX_BYTES * VERTEX_STRIDE)
+        frame.bind_vertex(0, vertex_buffer, VERTEX_BYTES * VERTEX_STRIDE)
         frame.draw(VERTEX_BYTES, 1)
         sc.end_frame(frame)
       }

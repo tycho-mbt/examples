@@ -21,8 +21,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("3d/debug-lines")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "3d/debug-lines",
         validation=true,
         headless=!show_win,
@@ -102,7 +102,7 @@ fn main {
     let cam_node = scene.add_camera(cam, transform=orbit.transform())
 
     if !show_win {
-      let rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8Srgb)
+      let rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8Srgb, @rhi.SampleCount::X1)
       let wire = @tmath.Vec3::new(0.25, 1.0, 0.35)
       for node in [box, sphere, cyl] {
         match scene.world_bounds(node) {

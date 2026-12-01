@@ -23,8 +23,8 @@ fn main {
     let emoji = load_font(@fonts.color_emoji())
     match (latin, cjk, emoji) {
       (Some(latin_f), Some(cjk_f), Some(emoji_f)) => {
-        let dev = @tycho.Device::new_desc(
-          @tycho.DeviceDesc::new(
+        let dev = @rhi.Device::new_desc(
+          @rhi.DeviceDesc::new(
             "2d/emoji",
             validation=true,
             headless=!show_win,
@@ -60,7 +60,7 @@ fn main {
             _ => None
           }
         })
-        let rt = dev.create_render_target(w, h, @tycho.TextureFormat::RGBA8)
+        let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
         renderer.render_offscreen( rt,dl, clear_color=bg)
         let px = rt.readback()
         opts.capture(w, h, px)
@@ -99,7 +99,7 @@ fn main {
             dev,
             opts,
             depth=true,
-            depth_format=@tycho.TextureFormat::Depth24Stencil8,
+            depth_format=@rhi.TextureFormat::Depth24Stencil8,
             clear_color=bg.to_clear_color(),
           )
           while @exwin_rhi.next_frame(sc) {

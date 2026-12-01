@@ -27,8 +27,8 @@ fn main {
   try {
     let opts = @exwin.Options::parse("rhi/textures-samplers")
     let show_win = opts.window
-    let dev = @tycho.Device::new_desc(
-      @tycho.DeviceDesc::new(
+    let dev = @rhi.Device::new_desc(
+      @rhi.DeviceDesc::new(
         "Tycho RHI Textures",
         validation=true,
         headless=!show_win,
@@ -36,7 +36,7 @@ fn main {
     )
 
     // 1. Cubemap: +X=red, -X=cyan, +Y=green, -Y=magenta, +Z=blue, -Z=yellow
-    let cube = dev.create_cubemap(4, @tycho.TextureFormat::RGBA8, [
+    let cube = dev.create_cubemap(4, @rhi.TextureFormat::RGBA8, [
       solid_rgba(255, 0, 0, 255, 16),
       solid_rgba(0, 255, 255, 255, 16),
       solid_rgba(0, 255, 0, 255, 16),
@@ -49,51 +49,51 @@ fn main {
     let r8_tex = dev.create_texture_format(
       4,
       4,
-      @tycho.TextureFormat::R8,
+      @rhi.TextureFormat::R8,
       Bytes::make(16, (0 : Byte)),
     )
-    r8_tex.upload_subregion(0, 0, 4, 4, Bytes::make(16, (200 : Byte)))
+    r8_tex.upload_subregion(0, 0, 4, 4, Bytes::make(16, (200 : Byte)), 0, 0)
 
     // 3. Anisotropic + ClampToBorder sampler
     let samp = dev.create_sampler_desc(
-      @tycho.SamplerDesc::new(
-        mag=@tycho.Filter::Linear,
-        min=@tycho.Filter::Linear,
-        address=@tycho.AddressMode::ClampToBorder,
-        border_color=@tycho.BorderColor::OpaqueWhite,
+      @rhi.SamplerDesc::new(
+        mag=@rhi.Filter::Linear,
+        min=@rhi.Filter::Linear,
+        address=@rhi.AddressMode::ClampToBorder,
+        border_color=@rhi.BorderColor::OpaqueWhite,
         anisotropy=(8.0 : Float),
       ),
     )
 
     // 4. RGBA16F HDR render target + RGBA8 blit destination
-    let hdr_rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA16F)
-    let ldr_rt = dev.create_render_target(800, 600, @tycho.TextureFormat::RGBA8)
+    let hdr_rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA16F, @rhi.SampleCount::X1)
+    let ldr_rt = dev.create_render_target(800, 600, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
 
-    let vert = @tycho.compile_glsl(
+    let vert = @shader.compile_glsl(
       "examples/rhi/textures-samplers/shader.vert",
-      @tycho.ShaderStage::Vertex,
+      @shader.ShaderStage::Vertex,
     )
-    let frag = @tycho.compile_glsl(
+    let frag = @shader.compile_glsl(
       "examples/rhi/textures-samplers/shader.frag",
-      @tycho.ShaderStage::Fragment,
+      @shader.ShaderStage::Fragment,
     )
     let pipe = dev.create_graphics_pipeline(
-      @tycho.PipelineDesc::new(
+      @rhi.PipelineDesc::new(
         vert,
         frag,
         texture_slots=2,
-        color_format=@tycho.TextureFormat::RGBA16F,
+        color_format=@rhi.TextureFormat::RGBA16F,
       ),
     )
 
     let cmd = dev.begin_commands()
-    cmd.begin_render_pass([@tycho.RenderTargetDesc::new(hdr_rt)])
+    cmd.begin_render_pass([@rhi.RenderTargetDesc::new(hdr_rt.id())], @rhi.DepthTargetDesc::new(0))
     cmd.bind_pipeline(pipe)
     cmd.bind_texture(pipe, 0, cube, samp)
     cmd.bind_texture(pipe, 1, r8_tex, samp)
     cmd.draw(6, 1)
     cmd.end_render_pass()
-    cmd.blit_texture(hdr_rt, ldr_rt)
+    cmd.blit_texture(hdr_rt, ldr_rt, @rhi.Filter::Linear)
     dev.end_commands(cmd)
 
     let px = ldr_rt.readback()

@@ -620,7 +620,7 @@ fn main {
       @rhi.MemoryLocation::CpuToGpu,
     )
     populate_dashboard(dash_batcher, dash_w, dash_h, (-1.0 : Float), (-1.0 : Float), 0)
-    dash_ssbo.upload_floats(dash_batcher.data, dash_batcher.count * QUAD_FLOATS, -1)
+    dash_ssbo.upload_floats(dash_batcher.data, 0, dash_batcher.count * QUAD_FLOATS)
 
     let cmd = dev.begin_commands()
     cmd.begin_render_pass([

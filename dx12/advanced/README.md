@@ -19,7 +19,7 @@ Three DX12 RHI features that were previously missing or rejected, each verified 
 
 ```powershell
 moon build --target native examples/dx12/advanced
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\advanced\advanced.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\advanced\advanced.exe
 ```
 
 Expected:

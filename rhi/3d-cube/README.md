@@ -12,7 +12,7 @@ Rotating 3D colored cube rendered with `laplaceliu/tycho` (`@tycho`), exercising
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/3d-cube/3d-cube.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/3d-cube/3d-cube.exe
 ```
 
 ## Screenshot

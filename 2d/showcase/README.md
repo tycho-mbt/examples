@@ -10,7 +10,7 @@ Pure-MoonBit showcase of `laplaceliu/tycho_2d` (Skia / Impeller-inspired 2D engi
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/showcase/showcase.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/showcase/showcase.exe
 ```
 
 ## Screenshot

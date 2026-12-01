@@ -29,7 +29,7 @@ samplers against a 16-slot heap, which only succeeds because destroyed slots are
 
 ```powershell
 moon build --target native examples/dx12/texture
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\texture\texture.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\texture\texture.exe
 ```
 
 Expected:

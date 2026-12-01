@@ -1,12 +1,12 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/geometry/primitives"
+package "laplaceliu/tycho_examples/geometry/primitives"
 
 // Values
+pub async fn run() -> Unit
 
 // Errors
 
 // Types and methods
-type ShapeSpec
 
 // Type aliases
 

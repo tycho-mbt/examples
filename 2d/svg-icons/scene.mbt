@@ -140,13 +140,9 @@ fn windowed_ssim(
 /// where that is turned back into something awaitable, so the scene reads the same
 /// way on both targets.
 async fn try_readback(tex : @rhi.Texture) -> FixedArray[Byte] {
-  match @app.read_texture(tex) {
-    Some(px) => px
-    None => FixedArray::make(0, (0 : Byte))
-  }
+  @exwin_rhi.try_read_texture(tex, budget_ms=20000)
 }
 
-///|
 ///|
 /// The scene. Runs on either backend: it only asks the device, the renderer and
 /// the app for work, never which target it is on.
@@ -154,17 +150,7 @@ pub async fn run() -> Unit {
   try {
     let opts = @exwin.Options::parse("2d/svg-icons")
     let show_win = opts.window
-    let dev = @rhi.Device::new_desc(
-      @rhi.DeviceDesc::new(
-        "2d/svg-icons",
-        validation=true,
-        headless=!show_win,
-      ),
-    )
-    if !@app.wait_device_ready(dev) {
-      println("[2d/svg-icons] FAIL — device never became ready")
-      return
-    }
+    let dev = @exwin_rhi.open_device(opts)
     let w = 800
     let h = 600
     let sx = Float::from_int(w) / (1920.0 : Float)
@@ -286,7 +272,7 @@ pub async fn run() -> Unit {
         clear_color=bg.to_clear_color(),
       )
       if show_win && can_compare {
-        while @exwin_rhi.next_frame(sc) {
+        while @exwin_rhi.next_frame_async(sc) {
           renderer.render_swapchain(sc, @exwin_2d.fit(dl, w, h, sc), clear_color=bg)
         }
         sc.destroy()

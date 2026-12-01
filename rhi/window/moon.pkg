@@ -1,0 +1,7 @@
+import {
+  "laplaceliu/tycho/rhi" @rhi,
+  "laplaceliu/tycho_examples/exwin" @exwin,
+  "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
+}
+
+pkgtype(kind: "library")

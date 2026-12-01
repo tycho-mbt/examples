@@ -11,7 +11,7 @@ Declarative Flutter-style UI Gallery built with `laplaceliu/tycho_ui` over `tych
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/ui/gallery/gallery.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/ui/gallery/gallery.exe
 ```
 
 ## Screenshot

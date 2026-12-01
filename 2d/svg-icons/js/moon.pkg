@@ -1,5 +1,5 @@
 import {
-  "laplaceliu/tycho_vulkan_examples/2d/svg-icons" @scene,
+  "laplaceliu/tycho_examples/2d/svg-icons" @scene,
 }
 
 pkgtype(kind: "executable")

@@ -9,7 +9,7 @@ Verifies three RHI additions in pure MoonBit:
 ## Run
 
 ```bash
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/rayquery-stencil/rayquery-stencil.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/rayquery-stencil/rayquery-stencil.exe
 ```
 
 ## Screenshot

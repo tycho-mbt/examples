@@ -9,7 +9,7 @@
 //     moon build --target native examples/general/frog-ferry
 //     rm -rf /tmp/frog-ferry-frames && mkdir -p /tmp/frog-ferry-frames
 //     FROG_FERRY_RECORD=/tmp/frog-ferry-frames \
-//       ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/general/frog-ferry/frog-ferry
+//       ./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/frog-ferry
 //     ffmpeg -framerate 60 -i /tmp/frog-ferry-frames/frame_%04d.png \
 //       -c:v libx264 -pix_fmt yuv420p -crf 24 -movflags +faststart \
 //       examples/general/frog-ferry/frog-ferry.mp4

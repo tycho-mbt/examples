@@ -1,16 +1,34 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/exwin"
+package "laplaceliu/tycho_examples/exwin"
 
 // Values
 pub const DEFAULT_HEIGHT : Int32 = 600
 
 pub const DEFAULT_WIDTH : Int32 = 800
 
+pub fn close_to((Int32, Int32, Int32), (Int32, Int32, Int32), Int32) -> Bool
+
+pub fn count_nonzero_rgb(FixedArray[Byte]) -> Int32
+
 pub fn fit_size(Int32, Int32) -> (Int32, Int32)
 
 pub fn fit_size_into(Int32, Int32, Int32, Int32) -> (Int32, Int32)
 
+pub fn get_env(String) -> String
+
+pub fn int_abs(Int32) -> Int32
+
+pub fn pixel_diff(FixedArray[Byte], FixedArray[Byte], Int32) -> Int32
+
+pub fn pixel_rgb(FixedArray[Byte], Int32, Int32, Int32) -> (Int32, Int32, Int32)
+
+pub fn pixel_rgba(FixedArray[Byte], Int32, Int32, Int32) -> (Int32, Int32, Int32, Int32)
+
+pub fn rgb_text((Int32, Int32, Int32)) -> String
+
 pub fn usage(String) -> String
+
+pub fn windowed_ssim(FixedArray[Byte], FixedArray[Byte], Int32, Int32) -> Double
 
 // Errors
 
@@ -21,6 +39,8 @@ pub(all) struct Options {
   height : Int32
   window : Bool
   screenshot : String
+  backend : String
+  frames : Int32
 }
 pub fn Options::capture(Self, Int32, Int32, FixedArray[Byte], bgra? : Bool) -> Unit
 pub fn Options::parse(String) -> Self

@@ -13,7 +13,7 @@ boat physics (`src/scene/Boat`), frog stack (`src/game/FrogStack`), frog manager
 
 ```bash
 moon build --target native examples/general/frog-ferry
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/general/frog-ferry/frog-ferry --window
+./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/frog-ferry --window
 ```
 
 `WASD` / arrow keys row, `Space` croaks a ripple, the wheel zooms. Without
@@ -64,7 +64,7 @@ example, so no video codec is linked into it:
 moon build --target native examples/general/frog-ferry
 rm -rf /tmp/frog-ferry-frames && mkdir -p /tmp/frog-ferry-frames
 FROG_FERRY_RECORD=/tmp/frog-ferry-frames FROG_FERRY_RECORD_FRAMES=1800 \
-  ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/general/frog-ferry/frog-ferry
+  ./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/frog-ferry
 ffmpeg -framerate 60 -i /tmp/frog-ferry-frames/frame_%04d.png \
   -vf fps=30 -c:v libx264 -pix_fmt yuv420p -crf 30 -preset slow -movflags +faststart \
   examples/general/frog-ferry/frog-ferry.mp4

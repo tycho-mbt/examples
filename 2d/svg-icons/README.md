@@ -14,7 +14,7 @@ SSIM >= 0.98, coverage draws == icon count, and zero validation errors.
 ```sh
 cd tycho/examples
 moon build --target native 2d/svg-icons
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/svg-icons/svg-icons.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/svg-icons/svg-icons.exe
 ```
 
 ## Screenshot

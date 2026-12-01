@@ -46,7 +46,7 @@ moon run --target native examples/nurbs/surfaces -- --window
 
 # (re)generate the committed screenshot
 moon build --target native examples/nurbs/surfaces
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/nurbs/surfaces/surfaces.exe --screenshot examples/nurbs/surfaces/screenshot.png
+./_build/native/debug/build/laplaceliu/tycho_examples/nurbs/surfaces/surfaces.exe --screenshot examples/nurbs/surfaces/screenshot.png
 ```
 
 ## Expected output

@@ -34,7 +34,7 @@ becomes semantic index 0, `TEXCOORD1` becomes **10**, `TEXCOORD5` becomes 50 (al
 
 ```powershell
 moon build --target native examples/dx12/geometry
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\geometry\geometry.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\geometry\geometry.exe
 ```
 
 Expected:

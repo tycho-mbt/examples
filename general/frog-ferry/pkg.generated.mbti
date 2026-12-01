@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/general/frog-ferry"
+package "laplaceliu/tycho_examples/general/frog-ferry"
 
 import {
   "laplaceliu/tycho/plat",

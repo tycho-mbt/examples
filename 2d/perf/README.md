@@ -17,7 +17,7 @@ zero validation errors).
 ```sh
 cd tycho/examples
 moon build --target native 2d/perf
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/perf/perf.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/perf/perf.exe
 ```
 
 ## Screenshot

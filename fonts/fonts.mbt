@@ -59,15 +59,12 @@ fn candidates(
   macos_paths : Array[String],
 ) -> Array[String] {
   let out : Array[String] = []
-  let env_dir = match @env.get_env_var("TYCHO_FONT_DIR") {
-    Some(dir) => dir
-    None => ""
-  }
+  let env_dir = @exwin.get_env("TYCHO_FONT_DIR")
   if env_dir != "" {
     out.push(join(env_dir, canonical))
   }
   match @plat.Target::current().os {
-    @plat.Os::Web => ()
+    @plat.Os::Web => out.push("/fonts/" + canonical)
     @plat.Os::Windows => {
       let windir = match @env.get_env_var("WINDIR") {
         Some(dir) => dir

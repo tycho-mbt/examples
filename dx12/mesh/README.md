@@ -38,7 +38,7 @@ Slang adds `out` itself when lowering a mesh entry point to HLSL. Writing
 
 ```powershell
 moon build --target native examples/dx12/mesh
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\mesh\mesh.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\mesh\mesh.exe
 ```
 
 Expected:

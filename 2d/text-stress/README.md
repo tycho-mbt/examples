@@ -14,7 +14,7 @@ entries and 6,000 primitives.
 ```sh
 cd tycho/examples
 moon build --target native 2d/text-stress
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/text-stress/text-stress.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/text-stress/text-stress.exe
 ```
 
 ## Screenshot

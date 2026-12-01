@@ -7,7 +7,7 @@ windowed SSIM. The gate requires every scale ≥ 0.98.
 ```sh
 cd tycho/examples
 moon build --target native 2d/msdf
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/msdf/msdf.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/msdf/msdf.exe
 ```
 
 ## Screenshot

@@ -1,7 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/general/3d-hud"
+package "laplaceliu/tycho_examples/general/3d-hud"
 
 // Values
+pub async fn run() -> Unit
 
 // Errors
 

@@ -2,4 +2,5 @@ import {
   "moonbitlang/core/env" @env,
   "laplaceliu/tycho_image" @image,
   "laplaceliu/tycho/plat" @plat,
+  "laplaceliu/tycho_examples/exwin" @exwin,
 }

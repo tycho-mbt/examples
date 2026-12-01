@@ -8,7 +8,7 @@ Two-pass deferred shading pipeline using pure-MoonBit `@tycho`:
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/mrt-postprocess/mrt-postprocess.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/mrt-postprocess/mrt-postprocess.exe
 ```
 
 ## Screenshot

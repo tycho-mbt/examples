@@ -13,7 +13,7 @@ This example runs headless (offscreen compute/graphics/API verification) and doe
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/hostcopy/hostcopy.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/hostcopy/hostcopy.exe
 ```
 
 ## Output

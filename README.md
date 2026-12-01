@@ -4,24 +4,27 @@
 >
 > Build and run commands in this file and in the per-example READMEs assume the
 > meta-repo root, the only checkout whose `moon.work` covers every module. From
-> there: `python3 tools/build.py`, then run
-> `_build/native/debug/build/laplaceliu/tycho_vulkan_examples/<group>/<name>/<name>.exe`.
+> there:
+> - Native: `moon build --target native examples/<group>/<name>/native` (or `examples/<group>/<name>` for native-only L0 suites)
+> - Browser JS (WebGPU): `moon build --target js examples/<group>/<name>/js`
+> - Native vs JS PNG parity: `VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json xvfb-run -a python3 tools/verify-js-parity.py --all-runnable`
 
-`examples/` is one MoonBit module (`laplaceliu/tycho_vulkan_examples`) that holds every runnable
-example, grouped by layer (`rhi/`, `dx12/`, `vulkan/`, `3d/`, `2d/`, `ui/`, ...). An example is an
-executable package `examples/<group>/<name>/` with a `README.md` and, when it renders a frame, a
-committed 800x600 `screenshot.png`.
+`examples/` is one MoonBit module (`laplaceliu/tycho_examples`) that holds every runnable
+example, grouped by layer:
+
+- **L5 cross-target application/renderer scenes** (`2d/*`, `3d/*`, `ui/*`, `geometry/*`, `nurbs/*`, `general/3d-hud`) and **L3 cross-backend RHI scenes** (`rhi/{triangle,uniform,vertex,texture,depth,push-constant,msaa-offscreen,2d-vertices,window,sampler,compute,3d-cube}`): split into a target-agnostic `scene.mbt` library (`pkgtype(kind: "library")`, zero overrides, zero L0 API imports) plus thin `native/` and `js/` executable entry packages.
+- **L0 native-only API suites** (`vulkan/*`, `dx12/*`, `window/*`, `shape-dump`, and advanced Vulkan-extension `rhi/*`): `supported_targets = "native"` executables.
 
 **If you are a coding agent, treat this file as the contract for window and screenshot behavior.**
 The policy is implemented once and must not be copied into an example:
 
 | Package | Owns |
 |---|---|
-| `examples/exwin` | CLI flags, `Options::parse`, `Options::capture`, the 800x600 frame size and letterbox math |
-| `examples/exwin_rhi` | `@tycho` swapchain: open, event loop, resize, capture |
-| `examples/exwin_native` | the native window used by raw `tycho_vulkan` / `tycho_dx12` examples |
-| `examples/exwin_2d` | aspect-preserving fit of a fixed 2D canvas into the window |
-| `examples/fonts` | cross-platform system-font lookup (`TYCHO_FONT_DIR` + per-OS candidates) |
+| `examples/exwin` | Cross-target CLI/env/query flags (`--window`, `--screenshot`, `--size`, `--backend`, `--frames`), `Options::capture` (800x600 letterbox PNG via `tycho_io` on both native and browser), and shared pixel verification helpers |
+| `examples/exwin_rhi` | Target-agnostic async RHI host backed by `tycho/app`: `open_device`, `read_texture`, `try_read_texture`, `select_shaders`, `wgsl_words`, `open`, `next_frame_async`, `poll_async`, `run_window`, `capture` |
+| `examples/exwin_native` | Native-only window (`supported_targets = "native"`) for raw `tycho_vulkan` / `tycho_dx12` examples |
+| `examples/exwin_2d` | Aspect-preserving fit of a fixed 2D canvas into the window |
+| `examples/fonts` | Cross-platform system-font lookup (`TYCHO_FONT_DIR`, per-OS candidates, and browser `/fonts/<canonical>` via `tycho_io`) |
 
 The user-facing summary is the `Example Window & CLI Policy` section of the
 [meta-repo README](https://github.com/tycho-mbt/tycho).
@@ -35,50 +38,55 @@ capture, so they take no flags and must not start parsing arguments.
 
 | Flag | Meaning |
 |---|---|
-| `--window` | open the interactive window |
-| `--screenshot <path>` | write the verified frame as an 800x600 PNG |
-| `--size <W>x<H>` | window size, default 800x600 |
+| `--window` | open the interactive window (`TYCHO_WINDOW=1`) |
+| `--screenshot <path>` | write the verified frame as an 800x600 PNG (`TYCHO_SCREENSHOT=<path>`) |
+| `--size <W>x<H>` | window size, default 800x600 (`TYCHO_SIZE=<W>x<H>`) |
+| `--backend <auto\|vulkan\|dx12\|webgpu\|metal>` | select the RHI backend (`TYCHO_BACKEND=<name>`) |
+| `--frames <N>` | stop after `N` interactive frames (`TYCHO_FRAMES=<N>`) |
 | `--help` | print usage and exit 0 |
 
-Each option has exactly one spelling. The `TYCHO_WINDOW` / `TYCHO_SCREENSHOT`
-environment variables are the no-argument equivalent for tooling, not extra
-flag spellings (section 8).
+Each option has exactly one spelling. On browser JS targets, `exwin` reads `globalThis.__tycho_env`
+and URL query parameters (`?screenshot=/capture.png&backend=webgpu&window=1`) identically.
 
 ```moonbit
-fn main {
+pub async fn run() -> Unit {
   let opts = @exwin.Options::parse("<group>/<name>")
+  let dev = @exwin_rhi.open_device(opts)
   ...
 }
 ```
 
-- `opts.name` must be the folder path (`"dx12/triangle"`); it is the window title and the log tag.
-- Parse once, as the first statement of `main`.
+- `opts.name` must be the folder path (`"rhi/triangle"`); it is the window title and the log tag.
+- Parse once, as the first statement of `run`.
 - Use `opts.width` / `opts.height` for the window and swapchain instead of hard-coded sizes, so
   `--size` keeps working.
-- The offscreen verification canvas is 800x600.
+- The offscreen verification canvas is 800x600, and `opts.capture` writes the exact same 800x600
+  letterboxed PNG on both native and browser JS (via `tycho_io`).
 
 ## 2. Headless first, window second
 
 An example is a test first and a demo second.
 
-1. Render and verify **headless** by default (`headless = !opts.window`), assert the pixels or
-   buffers, and print exactly one result line (section 3).
+1. Render and verify **headless** by default (`headless = !opts.window`), read back via
+   `@exwin_rhi.read_texture(rt)` (sync on native, async `mapAsync` on browser), assert the pixels
+   or buffers, and print exactly one result line (section 3).
 2. Only when `opts.window` is true, open a window and keep presenting until the user asks to quit.
    The verification frames have already run; the interactive loop is extra.
 
 Never create a window on the headless path, and never make the verification result depend on the
-window. Use the shared loops instead of a hand-written one:
+window. Use the shared async loops instead of a hand-written one:
 
 ```moonbit
-// @tycho RHI examples: 800x600 by default, readback enabled
+// Cross-target RHI examples: 800x600 by default, readback enabled
 let sc = @exwin_rhi.open(dev, opts, depth=false, clear_color=...)
-while @exwin_rhi.next_frame(sc) {
+while @exwin_rhi.next_frame_async(sc) {
   ...
 }
 ```
 
-- `@exwin_rhi.next_frame` already handles Esc, the close button and `sync_size()` on resize. Use
-  `@exwin_rhi.poll(sc)` only when the loop body needs the events (camera, hover, IME).
+- `@exwin_rhi.next_frame_async` / `@exwin_rhi.run_window` handle Esc, close button, `sync_size()`,
+  and browser frame yielding via `@app.next_frame`. Use `@exwin_rhi.poll_async(sc)` when the loop
+  body needs input events (camera, hover, IME).
 - Raw backend examples (`tycho_vulkan`, `tycho_dx12`) use `@exwin_native.open(opts)`,
   `native_handle`, `next_frame`, `size` and `destroy`.
 - 2D examples author at a fixed logical canvas and call `@exwin_2d.fit(dl, w, h, sc)` in the window
@@ -162,13 +170,13 @@ opts.capture(width, height, pixels)
 ```powershell
 # Windows
 moon build --target native examples/<group>/<name>
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\<group>\<name>\<name>.exe --screenshot examples/<group>/<name>/screenshot.png
+.\_build\native\debug\build\laplaceliu\tycho_examples\<group>\<name>\<name>.exe --screenshot examples/<group>/<name>/screenshot.png
 ```
 
 ```bash
 # Linux / macOS: same path without .exe
 moon build --target native examples/<group>/<name>
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/<group>/<name>/<name> --screenshot examples/<group>/<name>/screenshot.png
+./_build/native/debug/build/laplaceliu/tycho_examples/<group>/<name>/<name> --screenshot examples/<group>/<name>/screenshot.png
 ```
 
 - Only commit a screenshot produced by a run that printed `OK` and `screenshot=... ok`. If a failed

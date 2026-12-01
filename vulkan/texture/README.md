@@ -13,7 +13,7 @@ Texture image + memory + layout transitions (pipeline barriers) + buffer->image 
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/texture/texture.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/texture/texture.exe
 ```
 
 ## Output

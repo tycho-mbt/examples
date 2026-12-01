@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/exwin_native"
+package "laplaceliu/tycho_examples/exwin_native"
 
 import {
-  "laplaceliu/tycho_vulkan_examples/exwin",
+  "laplaceliu/tycho_examples/exwin",
   "laplaceliu/tycho_window",
 }
 

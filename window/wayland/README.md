@@ -28,11 +28,11 @@ If you want to preview Wayland apps manually on an X11 session using `weston`:
    XDG_RUNTIME_DIR=/run/user/$(id -u) \
    WAYLAND_DISPLAY=wl-preview \
    TYCHO_WINDOW_BACKEND=wayland \
-     ./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/window/wayland/wayland.exe --window
+     ./_build/native/debug/build/laplaceliu/tycho_examples/window/wayland/wayland.exe --window
    ```
 
 On a native Wayland desktop session (`WAYLAND_DISPLAY=wayland-0` already active), run directly without `weston` or `VK_DRIVER_FILES`:
 
 ```bash
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/window/wayland/wayland.exe --window
+./_build/native/debug/build/laplaceliu/tycho_examples/window/wayland/wayland.exe --window
 ```

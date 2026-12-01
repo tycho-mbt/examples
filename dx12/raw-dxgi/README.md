@@ -16,5 +16,5 @@ Asserts 0 D3D12 debug-layer validation errors on both hardware and `TYCHO_DX12_W
 
 ```powershell
 moon build --target native examples/dx12/raw-dxgi
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\raw-dxgi\raw-dxgi.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\raw-dxgi\raw-dxgi.exe
 ```

@@ -17,5 +17,5 @@ Inline ray query (DXR Tier 1.1 / SM 6.5) verification on the DX12 RHI backend.
 
 ```powershell
 moon build --target native examples/dx12/rayquery
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\rayquery\rayquery.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\rayquery\rayquery.exe
 ```

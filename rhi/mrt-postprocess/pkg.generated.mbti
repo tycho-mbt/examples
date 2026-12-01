@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/rhi/mrt-postprocess"
+package "laplaceliu/tycho_examples/rhi/mrt-postprocess"
 
 // Values
 

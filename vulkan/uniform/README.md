@@ -12,7 +12,7 @@ Descriptor set layout / pool / allocate / update / bind + uniform buffer.
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/uniform/uniform.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/uniform/uniform.exe
 ```
 
 ## Output

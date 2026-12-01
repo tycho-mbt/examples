@@ -1,7 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/2d/emoji"
+package "laplaceliu/tycho_examples/2d/emoji"
 
 // Values
+pub async fn run() -> Unit
 
 // Errors
 

@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/vulkan/raytracing"
+package "laplaceliu/tycho_examples/vulkan/raytracing"
 
 // Values
 

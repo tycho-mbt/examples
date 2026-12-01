@@ -15,7 +15,7 @@ This example runs headless (offscreen compute/graphics/API verification) and doe
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/raytracing/raytracing.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/raytracing/raytracing.exe
 ```
 
 ## Output

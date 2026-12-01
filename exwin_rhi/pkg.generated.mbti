@@ -1,11 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/exwin_rhi"
+package "laplaceliu/tycho_examples/exwin_rhi"
 
 import {
   "laplaceliu/tycho/plat",
   "laplaceliu/tycho/rhi",
   "laplaceliu/tycho/rhi/types",
-  "laplaceliu/tycho_vulkan_examples/exwin",
+  "laplaceliu/tycho_examples/exwin",
 }
 
 // Values
@@ -13,9 +13,29 @@ pub fn capture(@exwin.Options, @rhi.Swapchain, FixedArray[Byte]) -> Unit
 
 pub fn next_frame(@rhi.Swapchain) -> Bool
 
+pub async fn next_frame_async(@rhi.Swapchain) -> Bool noraise
+
 pub fn open(@rhi.Device, @exwin.Options, depth? : Bool, depth_format? : @types.TextureFormat, clear_color? : @types.ClearColor, present_mode? : @types.PresentMode) -> @rhi.Swapchain raise @rhi.RhiError
 
+pub async fn open_device(@exwin.Options, validation? : Bool, headless? : Bool?, backend? : @types.BackendKind?, budget_ms? : Int32) -> @rhi.Device
+
+pub fn parse_backend(String) -> @types.BackendKind?
+
 pub fn poll(@rhi.Swapchain) -> (Array[@plat.Event], Bool)
+
+pub async fn poll_async(@rhi.Swapchain) -> (Array[@plat.Event], Bool) noraise
+
+pub async fn read_texture(@rhi.Texture, budget_ms? : Int32) -> FixedArray[Byte]
+
+pub async fn run_window(@rhi.Swapchain, @exwin.Options, (Int32) -> Unit raise) -> Int32
+
+pub fn select_shaders(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, wgsl_vs? : String, wgsl_fs? : String) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
+
+pub fn select_shaders_split(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, String, wgsl_vs? : String, wgsl_fs? : String) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
+
+pub async fn try_read_texture(@rhi.Texture, budget_ms? : Int32) -> FixedArray[Byte]
+
+pub fn wgsl_words(String) -> FixedArray[UInt32]
 
 // Errors
 

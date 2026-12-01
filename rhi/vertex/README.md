@@ -6,7 +6,7 @@ Vertex buffer input attributes (`Float2` position + `Float3` color) through `@ty
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/vertex/vertex.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/vertex/vertex.exe
 ```
 
 ## Screenshot

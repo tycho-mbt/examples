@@ -1,0 +1,54 @@
+// Precompiled multi-backend shaders (SPIR-V for Vulkan/DX12, WGSL for WebGPU).
+// Generated from GLSL via glslangValidator so the example is target-agnostic.
+
+
+///|
+let spv_comp : FixedArray[UInt32] = [
+  (0x07230203 : UInt32), (0x00010000 : UInt32), (0x0008000b : UInt32), (0x00000021 : UInt32), (0x00000000 : UInt32), (0x00020011 : UInt32),
+  (0x00000001 : UInt32), (0x0006000b : UInt32), (0x00000001 : UInt32), (0x4c534c47 : UInt32), (0x6474732e : UInt32), (0x3035342e : UInt32),
+  (0x00000000 : UInt32), (0x0003000e : UInt32), (0x00000000 : UInt32), (0x00000001 : UInt32), (0x0006000f : UInt32), (0x00000005 : UInt32),
+  (0x00000004 : UInt32), (0x6e69616d : UInt32), (0x00000000 : UInt32), (0x0000000b : UInt32), (0x00060010 : UInt32), (0x00000004 : UInt32),
+  (0x00000011 : UInt32), (0x00000001 : UInt32), (0x00000001 : UInt32), (0x00000001 : UInt32), (0x00030003 : UInt32), (0x00000002 : UInt32),
+  (0x000001c2 : UInt32), (0x00040005 : UInt32), (0x00000004 : UInt32), (0x6e69616d : UInt32), (0x00000000 : UInt32), (0x00030005 : UInt32),
+  (0x00000008 : UInt32), (0x00000069 : UInt32), (0x00080005 : UInt32), (0x0000000b : UInt32), (0x475f6c67 : UInt32), (0x61626f6c : UInt32),
+  (0x766e496c : UInt32), (0x7461636f : UInt32), (0x496e6f69 : UInt32), (0x00000044 : UInt32), (0x00030005 : UInt32), (0x00000013 : UInt32),
+  (0x0074754f : UInt32), (0x00050006 : UInt32), (0x00000013 : UInt32), (0x00000000 : UInt32), (0x756c6176 : UInt32), (0x00007365 : UInt32),
+  (0x00040005 : UInt32), (0x00000015 : UInt32), (0x4274756f : UInt32), (0x00006675 : UInt32), (0x00040047 : UInt32), (0x0000000b : UInt32),
+  (0x0000000b : UInt32), (0x0000001c : UInt32), (0x00040047 : UInt32), (0x00000012 : UInt32), (0x00000006 : UInt32), (0x00000004 : UInt32),
+  (0x00030047 : UInt32), (0x00000013 : UInt32), (0x00000003 : UInt32), (0x00050048 : UInt32), (0x00000013 : UInt32), (0x00000000 : UInt32),
+  (0x00000023 : UInt32), (0x00000000 : UInt32), (0x00040047 : UInt32), (0x00000015 : UInt32), (0x00000021 : UInt32), (0x00000000 : UInt32),
+  (0x00040047 : UInt32), (0x00000015 : UInt32), (0x00000022 : UInt32), (0x00000000 : UInt32), (0x00040047 : UInt32), (0x00000020 : UInt32),
+  (0x0000000b : UInt32), (0x00000019 : UInt32), (0x00020013 : UInt32), (0x00000002 : UInt32), (0x00030021 : UInt32), (0x00000003 : UInt32),
+  (0x00000002 : UInt32), (0x00040015 : UInt32), (0x00000006 : UInt32), (0x00000020 : UInt32), (0x00000000 : UInt32), (0x00040020 : UInt32),
+  (0x00000007 : UInt32), (0x00000007 : UInt32), (0x00000006 : UInt32), (0x00040017 : UInt32), (0x00000009 : UInt32), (0x00000006 : UInt32),
+  (0x00000003 : UInt32), (0x00040020 : UInt32), (0x0000000a : UInt32), (0x00000001 : UInt32), (0x00000009 : UInt32), (0x0004003b : UInt32),
+  (0x0000000a : UInt32), (0x0000000b : UInt32), (0x00000001 : UInt32), (0x0004002b : UInt32), (0x00000006 : UInt32), (0x0000000c : UInt32),
+  (0x00000000 : UInt32), (0x00040020 : UInt32), (0x0000000d : UInt32), (0x00000001 : UInt32), (0x00000006 : UInt32), (0x00030016 : UInt32),
+  (0x00000010 : UInt32), (0x00000020 : UInt32), (0x0004002b : UInt32), (0x00000006 : UInt32), (0x00000011 : UInt32), (0x00000010 : UInt32),
+  (0x0004001c : UInt32), (0x00000012 : UInt32), (0x00000010 : UInt32), (0x00000011 : UInt32), (0x0003001e : UInt32), (0x00000013 : UInt32),
+  (0x00000012 : UInt32), (0x00040020 : UInt32), (0x00000014 : UInt32), (0x00000002 : UInt32), (0x00000013 : UInt32), (0x0004003b : UInt32),
+  (0x00000014 : UInt32), (0x00000015 : UInt32), (0x00000002 : UInt32), (0x00040015 : UInt32), (0x00000016 : UInt32), (0x00000020 : UInt32),
+  (0x00000001 : UInt32), (0x0004002b : UInt32), (0x00000016 : UInt32), (0x00000017 : UInt32), (0x00000000 : UInt32), (0x0004002b : UInt32),
+  (0x00000010 : UInt32), (0x0000001b : UInt32), (0x40000000 : UInt32), (0x00040020 : UInt32), (0x0000001d : UInt32), (0x00000002 : UInt32),
+  (0x00000010 : UInt32), (0x0004002b : UInt32), (0x00000006 : UInt32), (0x0000001f : UInt32), (0x00000001 : UInt32), (0x0006002c : UInt32),
+  (0x00000009 : UInt32), (0x00000020 : UInt32), (0x0000001f : UInt32), (0x0000001f : UInt32), (0x0000001f : UInt32), (0x00050036 : UInt32),
+  (0x00000002 : UInt32), (0x00000004 : UInt32), (0x00000000 : UInt32), (0x00000003 : UInt32), (0x000200f8 : UInt32), (0x00000005 : UInt32),
+  (0x0004003b : UInt32), (0x00000007 : UInt32), (0x00000008 : UInt32), (0x00000007 : UInt32), (0x00050041 : UInt32), (0x0000000d : UInt32),
+  (0x0000000e : UInt32), (0x0000000b : UInt32), (0x0000000c : UInt32), (0x0004003d : UInt32), (0x00000006 : UInt32), (0x0000000f : UInt32),
+  (0x0000000e : UInt32), (0x0003003e : UInt32), (0x00000008 : UInt32), (0x0000000f : UInt32), (0x0004003d : UInt32), (0x00000006 : UInt32),
+  (0x00000018 : UInt32), (0x00000008 : UInt32), (0x0004003d : UInt32), (0x00000006 : UInt32), (0x00000019 : UInt32), (0x00000008 : UInt32),
+  (0x00040070 : UInt32), (0x00000010 : UInt32), (0x0000001a : UInt32), (0x00000019 : UInt32), (0x00050085 : UInt32), (0x00000010 : UInt32),
+  (0x0000001c : UInt32), (0x0000001a : UInt32), (0x0000001b : UInt32), (0x00060041 : UInt32), (0x0000001d : UInt32), (0x0000001e : UInt32),
+  (0x00000015 : UInt32), (0x00000017 : UInt32), (0x00000018 : UInt32), (0x0003003e : UInt32), (0x0000001e : UInt32), (0x0000001c : UInt32),
+  (0x000100fd : UInt32), (0x00010038 : UInt32),
+]
+
+///|
+let wgsl_comp : String =
+  "@group(0) @binding(0) var<storage, read_write> outBuf : array<f32, 16>;\n" +
+  "\n" +
+  "@compute @workgroup_size(1)\n" +
+  "fn main(@builtin(global_invocation_id) gid : vec3u) {\n" +
+  "  let i = gid.x;\n" +
+  "  outBuf[i] = f32(i) * 2.0;\n" +
+  "}\n"

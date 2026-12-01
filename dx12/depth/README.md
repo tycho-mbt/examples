@@ -20,7 +20,7 @@ does not need a window, so it can run on a CI runner.
 
 ```powershell
 moon build --target native examples/dx12/depth
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\depth\depth.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\depth\depth.exe
 ```
 
 Expected:

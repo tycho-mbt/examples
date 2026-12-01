@@ -1,14 +1,7 @@
 import {
-  "laplaceliu/tycho_shader" @shader,
   "laplaceliu/tycho/rhi" @rhi,
+  "laplaceliu/tycho_examples/exwin" @exwin,
+  "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
 }
 
-pkgtype(kind: "executable")
-
-options(overrides: [
-  "laplaceliu/tycho/rhi/backend/native",
-  "laplaceliu/tycho/plat/backend/native",
-])
-
-// Native-only host: its dependency graph cannot be built for the browser.
-supported_targets = "native"
+pkgtype(kind: "library")

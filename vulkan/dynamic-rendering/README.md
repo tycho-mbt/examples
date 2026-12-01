@@ -16,7 +16,7 @@ Pure MoonBit; verifies by pixel readback and by a deliberate validation error.
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/dynamic-rendering/dynamic-rendering.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/dynamic-rendering/dynamic-rendering.exe
 ```
 
 ## Output

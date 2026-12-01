@@ -1,10 +1,12 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/3d/iridescence-lamp"
+package "laplaceliu/tycho_examples/3d/iridescence-lamp"
 
 // Values
 pub let asset_glb : String
 
 pub let asset_hdr : String
+
+pub async fn run() -> Unit
 
 // Errors
 

@@ -16,7 +16,7 @@ with the `kind=7` prim path.
 ```sh
 cd tycho/examples
 moon build --target native 2d/emoji
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/emoji/emoji.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/emoji/emoji.exe
 ```
 
 ## Screenshot

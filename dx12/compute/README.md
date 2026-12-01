@@ -24,7 +24,7 @@ container carries no reflection data, so the slot counts are passed explicitly t
 
 ```powershell
 moon build --target native examples/dx12/compute
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\compute\compute.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\compute\compute.exe
 ```
 
 Expected:

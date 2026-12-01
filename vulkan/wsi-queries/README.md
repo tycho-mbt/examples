@@ -14,7 +14,7 @@ This example creates a native X11 window and `VkSurfaceKHR` transiently to verif
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/wsi-queries/wsi-queries.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/wsi-queries/wsi-queries.exe
 ```
 
 ## Output

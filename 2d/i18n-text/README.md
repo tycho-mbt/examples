@@ -24,7 +24,7 @@ UAX #9 remain future work.
 ```sh
 cd tycho/examples
 moon build --target native 2d/i18n-text
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/2d/i18n-text/i18n-text.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/2d/i18n-text/i18n-text.exe
 ```
 
 ## Screenshot

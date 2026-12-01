@@ -20,7 +20,7 @@ cross-backend slice built on the **one Slang source, two artifacts** decision.
 
 ```powershell
 moon build --target native examples/dx12/uniform
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\uniform\uniform.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\uniform\uniform.exe
 ```
 
 Expected:

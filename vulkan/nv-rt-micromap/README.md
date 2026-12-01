@@ -19,7 +19,7 @@ none of its commands run, it prints `FAIL`.
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/nv-rt-micromap/nv-rt-micromap.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/nv-rt-micromap/nv-rt-micromap.exe
 ```
 
 ## Output

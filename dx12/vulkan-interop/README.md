@@ -20,5 +20,5 @@ Non-Windows hosts and GPU-less WARP/lavapipe runners report `SKIP` cleanly when 
 
 ```powershell
 moon build --target native examples/dx12/vulkan-interop
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\vulkan-interop\vulkan-interop.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\vulkan-interop\vulkan-interop.exe
 ```

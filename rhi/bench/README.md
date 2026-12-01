@@ -9,5 +9,5 @@ Headless throughput benchmark and memory-leak regression gate for `@tycho`:
 ## Run
 
 ```bash
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/bench/bench.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/bench/bench.exe
 ```

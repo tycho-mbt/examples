@@ -1,5 +1,3 @@
-pkgtype(kind: "executable")
-
 import {
   "laplaceliu/tycho/rhi" @rhi,
   "laplaceliu/tycho_3d" @t3d,
@@ -8,12 +6,9 @@ import {
   "laplaceliu/tycho_math/f64" @f64,
   "laplaceliu/tycho_nurbs" @nurbs,
   "laplaceliu/tycho_nurbs_mesh" @nmesh,
-  "laplaceliu/tycho_vulkan_examples/exwin" @exwin,
-  "laplaceliu/tycho_vulkan_examples/exwin_rhi" @exwin_rhi,
+  "laplaceliu/tycho_examples/exwin" @exwin,
+  "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
   "moonbitlang/core/math" @math,
 }
 
-options(overrides: [
-  "laplaceliu/tycho/rhi/backend/native",
-  "laplaceliu/tycho/plat/backend/native",
-])
+pkgtype(kind: "library")

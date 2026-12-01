@@ -14,7 +14,7 @@ Non-Windows hosts report `SKIP` (the Linux gate in `tools/run-ci-suite.py` stays
 
 ```powershell
 moon build --target native examples/window/win32
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\window\win32\win32.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\window\win32\win32.exe
 ```
 
 Expected (on a 3440x1440 monitor at 150% scale):

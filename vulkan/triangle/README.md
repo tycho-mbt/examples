@@ -12,7 +12,7 @@ Pure MoonBit binding. Verifies rendering by reading back rendered pixels.
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/triangle/triangle.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/triangle/triangle.exe
 ```
 
 ## Output

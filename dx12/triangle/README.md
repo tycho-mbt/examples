@@ -17,11 +17,11 @@ near each vertex must be dominated by that vertex's channel.
 
 ```powershell
 moon build --target native examples/dx12/triangle
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\triangle\triangle.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\triangle\triangle.exe
 
 # Software adapter (GPU-less runners, CI):
 $env:TYCHO_DX12_WARP = "1"
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\triangle\triangle.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\triangle\triangle.exe
 ```
 
 Expected (default is headless offscreen verification, so it runs on a CI runner):

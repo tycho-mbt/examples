@@ -25,7 +25,7 @@ sc.end_frame(cmd)
 
 ```powershell
 moon build --target native examples/dx12/rhi-triangle
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\rhi-triangle\rhi-triangle.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\rhi-triangle\rhi-triangle.exe
 ```
 
 Expected:

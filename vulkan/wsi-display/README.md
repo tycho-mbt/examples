@@ -19,7 +19,7 @@ none of its commands run, it prints `FAIL`.
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/wsi-display/wsi-display.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/wsi-display/wsi-display.exe
 ```
 
 ## Output

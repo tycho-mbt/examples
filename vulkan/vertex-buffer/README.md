@@ -13,7 +13,7 @@ Memory-type selection uses the generated nested/array getters (pure MoonBit).
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/vulkan/vertex-buffer/vertex-buffer.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/vulkan/vertex-buffer/vertex-buffer.exe
 ```
 
 ## Output

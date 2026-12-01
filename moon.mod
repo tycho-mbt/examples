@@ -1,4 +1,4 @@
-name = "laplaceliu/tycho_vulkan_examples"
+name = "laplaceliu/tycho_examples"
 
 version = "0.10.0"
 
@@ -8,7 +8,7 @@ private = true
 
 preferred_target = "native"
 
-description = "Pure-MoonBit Vulkan examples and Linux API verification suite for Tycho"
+description = "Cross-target (native & js) and multi-backend examples and verification suites for Tycho"
 
 import {
   "laplaceliu/tycho_image@0.9.0",

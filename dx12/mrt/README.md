@@ -21,7 +21,7 @@ Multiple sampled textures and multiple render targets on the DX12 backend.
 
 ```powershell
 moon build --target native examples/dx12/mrt
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\mrt\mrt.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\mrt\mrt.exe
 ```
 
 Expected:

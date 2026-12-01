@@ -17,7 +17,7 @@ corrupt frame.
 
 ```powershell
 moon build --target native examples/dx12/present
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\present\present.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\present\present.exe
 ```
 
 Expected:

@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/exwin_2d"
+package "laplaceliu/tycho_examples/exwin_2d"
 
 import {
   "laplaceliu/tycho/rhi",

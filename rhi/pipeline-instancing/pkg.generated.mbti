@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "laplaceliu/tycho_vulkan_examples/rhi/pipeline-instancing"
+package "laplaceliu/tycho_examples/rhi/pipeline-instancing"
 
 // Values
 

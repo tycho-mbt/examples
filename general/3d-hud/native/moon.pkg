@@ -1,0 +1,11 @@
+import {
+  "laplaceliu/tycho_examples/general/3d-hud" @scene,
+}
+
+pkgtype(kind: "executable")
+supported_targets = "native"
+
+options(overrides: [
+  "laplaceliu/tycho/rhi/backend/native",
+  "laplaceliu/tycho/plat/backend/native",
+])

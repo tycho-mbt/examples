@@ -6,7 +6,7 @@ Generates an 800x600 RGBA8 gradient texture on the GPU via an auto-reflected com
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/compute-storage-image/compute-storage-image.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/compute-storage-image/compute-storage-image.exe
 ```
 
 ## Screenshot

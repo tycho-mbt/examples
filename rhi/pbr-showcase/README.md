@@ -12,7 +12,7 @@ Flagship pure-MoonBit 3D PBR showcase using `laplaceliu/tycho` (`@tycho`), exerc
 
 ```bash
 python3 tools/build.py
-./_build/native/debug/build/laplaceliu/tycho_vulkan_examples/rhi/pbr-showcase/pbr-showcase.exe
+./_build/native/debug/build/laplaceliu/tycho_examples/rhi/pbr-showcase/pbr-showcase.exe
 ```
 
 ## Screenshot

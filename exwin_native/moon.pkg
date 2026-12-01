@@ -1,6 +1,6 @@
 import {
   "laplaceliu/tycho_window" @win,
-  "laplaceliu/tycho_vulkan_examples/exwin" @exwin,
+  "laplaceliu/tycho_examples/exwin" @exwin,
 }
 
 // Creates real OS windows through `tycho_window`, which is native-only.

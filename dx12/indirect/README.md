@@ -22,7 +22,7 @@ wrong pixels; the timestamps must both be non-zero, which proves the query heap 
 
 ```powershell
 moon build --target native examples/dx12/indirect
-.\_build\native\debug\build\laplaceliu\tycho_vulkan_examples\dx12\indirect\indirect.exe
+.\_build\native\debug\build\laplaceliu\tycho_examples\dx12\indirect\indirect.exe
 ```
 
 Expected:

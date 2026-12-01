@@ -152,9 +152,27 @@ portrait screenshot.
 - **x86_64 emulator.** `TYCHO_ANDROID_ABI=x86_64` builds for the API-36 emulator
   image (shipping artifacts remain arm64-v8a).
 
-GameActivity (androidx.games) is the remaining M3 evolution: it needs the
-androidx dependency + a Java/JNI bridge (soft keyboard, text input) and is not
-part of the zero-Java NativeActivity MVP.
+### GameActivity (androidx.games) — partial
+
+An alternative to the zero-Java NativeActivity host. The native side is built
+with `TYCHO_ANDROID_GAMEACTIVITY=1`: `window_android.c` switches to the
+GameActivity glue (input arrives as buffered motion/key arrays, translated to the
+same plat events), `cc-wrap.py` links `libgame-activity_static.a` +
+`libc++_shared`. Packaging needs a small Java launcher, so:
+
+```bash
+bash tools/android/gameactivity/setup-gameactivity.sh   # aar + androidx deps
+TYCHO_ANDROID_GAMEACTIVITY=1 TYCHO_ANDROID_SO=1 moon build --target native -g <example>/android
+python3 tools/android/package-gameactivity-apk.py <so>  # javac + d8 + aapt2
+```
+
+Status: the APK installs/launches and the swapchain readback is correct
+(`pixel_check=true`). **On-screen SurfaceView compositing is not yet stable**
+(white screen; a translucent theme + `setZOrderOnTop` shows it only intermittently)
+— the GameActivity surface lifecycle / Vulkan present hookup needs more work.
+Soft keyboard (GameTextInput) and Swappy frame pacing are not wired yet.
+NativeActivity remains the default on-screen host. Switching between the two
+modes requires a clean `_build/native` (the C glue differs), like an ABI switch.
 
 ## Scope
 

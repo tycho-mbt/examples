@@ -11,8 +11,10 @@ fn centre(px : FixedArray[Byte]) -> (Int, Int, Int) {
   (px[i].to_int(), px[i + 1].to_int(), px[i + 2].to_int())
 }
 
-fn render(dev : @tycho.Device, rt : @tycho.Texture, pipe : @tycho.Pipeline, ub : @tycho.Buffer) -> Unit raise {
+fn render(dev : @tycho.Device, rt : @tycho.Texture, pipe : @tycho.Pipeline, ub : @tycho.Buffer, color : FixedArray[Float]) -> Unit raise {
   let cmd = dev.begin_commands()
+  // Upload AFTER begin_commands, exactly like Renderer3D::render_frame does.
+  ub.upload_floats(color, 0, 4)
   cmd.render_pass(
     [@tycho.RenderTargetDesc::new(rt.id(), clear_color=@tycho.ClearColor::rgba(0.0, 0.0, 0.0, 1.0))],
     fn(pass) {
@@ -37,11 +39,9 @@ fn main {
       ),
     )
     let ub = dev.create_buffer(16, @tycho.BufferKind::Uniform)
-    ub.upload_floats([(1.0 : Float), (0.0 : Float), (0.0 : Float), (1.0 : Float)], 0, 4)
-    render(dev, rt, pipe, ub)
+    render(dev, rt, pipe, ub, [(1.0 : Float), (0.0 : Float), (0.0 : Float), (1.0 : Float)])
     let a = centre(rt.readback())
-    ub.upload_floats([(0.0 : Float), (1.0 : Float), (0.0 : Float), (1.0 : Float)], 0, 4)
-    render(dev, rt, pipe, ub)
+    render(dev, rt, pipe, ub, [(0.0 : Float), (1.0 : Float), (0.0 : Float), (1.0 : Float)])
     let px = rt.readback()
     let b = centre(px)
     match @env.get_env_var("TYCHO_SCREENSHOT") {

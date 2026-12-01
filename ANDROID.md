@@ -125,11 +125,10 @@ portrait screenshot.
   on-screen APK.
 - `tools/android/run-device-suite.py` keeps the two smoke scenes (with
   screenshots) and can iterate a representative scene list.
-- `examples/android/ubo-probe` and `examples/android/ssbo-probe` are minimal
-  headless regressions: render a fullscreen triangle whose colour comes from a
-  UBO / SSBO, read back, update the buffer, re-render into the same target and
-  read back again — the two readbacks must differ. Both pass on SwiftShader,
-  proving the offscreen render / buffer-update / readback path is sound.
+- `examples/android/{ubo,ssbo,rt-sample,ubo-offset}-probe` are minimal headless
+  regressions that bisect the 3D rendering path. Each renders, reads back,
+  updates state, re-renders and reads back again — the two readbacks must
+  differ. All pass on SwiftShader (see the 3D diagnosis below).
 
 ## Scope
 
@@ -148,15 +147,47 @@ subset is listed by the device suite.
   pixel-difference passes (MSAA, SSAO, TAA, point/shadow atlases, iridescence,
   clearcoat, HDR-IBL, animation, fog/sheen variants). They render cleanly (0
   validation errors) and pass on desktop Lavapipe.
-- **RHI is sound:** `ubo-probe` / `ssbo-probe` (incl. an sRGB render-target
-  variant) all pass on SwiftShader, so the 3D failures are *not* a generic
-  offscreen / buffer-update / readback bug; they are specific to the 3D
-  renderer's multi-pass PBR interaction with SwiftShader and need deeper
-  investigation (tracked as a follow-up).
+- **RHI is sound:** the four probes all pass on SwiftShader, so the 3D failures
+  are *not* a generic offscreen / buffer-update / readback bug (see the diagnosis
+  below).
 - **On-screen APK:** `3d/showcase` renders portrait (1080x2424); a one-finger
   drag orbits the camera (≈2.6M pixels change) via the primary-touch→mouse
   compatibility, with zero scene changes.
 - **Smoke suite:** `run-device-suite.py` L2+L3 `ALL PASS`, with screenshots.
+
+## 3D pixel-diff failures: diagnosis
+
+The advanced 3D scenes fail their *pixel-difference* assertions on SwiftShader
+(e.g. `3d/hello` reports `fog_diff=0 sheen_diff=0`): a variant render (fog on,
+sheen on, animated pose, …) produces bytes identical to the base render. They
+render cleanly (0 validation errors) and pass on desktop Lavapipe.
+
+A probe bisection rules out every generic RHI mechanism — each of these passes
+on SwiftShader, updating state between two renders into the same target:
+
+| Probe | Mechanism isolated | Result |
+|---|---|---|
+| `ubo-probe` | uniform-buffer update (also tested with the upload *after* `begin_commands`, as `render_frame` does) | OK |
+| `ssbo-probe` | storage-buffer update (the material path) | OK |
+| `ubo-offset-probe` | a field at offset 240 of a 272-byte UBO (exactly where `FrameUBO.fogColor` lives) | OK |
+| `rt-sample-probe` | sampling a just-rendered RGBA16F target in a second pass within one command buffer (the `hdr -> tonemap -> output` shape) | OK |
+
+Also verified: sRGB render targets, and a host→shader memory barrier (adding one
+changes nothing). The `FrameUBO` CPU packing matches the shader's std140 layout
+byte-for-byte (`fogColor`@240, `fogParams`@256), and the bound descriptor range
+(272 bytes) covers it.
+
+Conclusion: the buffer updates reach the GPU and are readable; the failure is in
+how SwiftShader executes the complex PBR fragment shader (fog/sheen/iridescence
+lobes, IBL, the post passes), not in the tycho RHI. This is a SwiftShader
+driver/shader-compilation limitation, tracked as a follow-up; it does not affect
+real GPUs or desktop Lavapipe.
+
+One genuine RHI bug surfaced during the bisection and is fixed: offscreen command
+buffers all carried `gen = 0`, so the per-pipeline descriptor cache never reset
+slot 0's set cursor and descriptor pools/sets grew without bound across offscreen
+renders (a leak for offscreen-heavy callers such as `tycho_2d`). Offscreen
+commands now draw a unique generation from a device counter (`cmd_gen`).
 
 > Emulator note: the API-36 image is x86_64. Running **arm64** binaries under
 > its ARM translation (berberis) is unreliable for complex scenes; for faithful

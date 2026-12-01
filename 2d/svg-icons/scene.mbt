@@ -240,12 +240,11 @@ pub async fn run() -> Unit {
         "[2d/svg-icons] this backend cannot read rendered pixels back; the counters above are what it can still check",
       )
     }
-    // Presenting is still `--window` only: on the browser the canvas present
-    // path takes the tab down (measured: the offscreen passes finish, then the
-    // first swapchain frame kills the page inside SwiftShader). An example that
-    // dies in the browser is worse than one that reports what it could measure,
-    // so this stays opt-in until that path is fixed.
-    if show_win {
+    // A backend with no readback cannot run the comparison, so it presents the
+    // same display list instead: the frame is still produced and can be looked at
+    // (or screenshotted), which is the only check available there. `--window`
+    // asks for this explicitly on a backend that can also read back.
+    if show_win || !can_compare {
       renderer.set_coverage_enabled(true)
       let sc = @exwin_rhi.open(
         dev,
@@ -254,10 +253,25 @@ pub async fn run() -> Unit {
         depth_format=@rhi.TextureFormat::Depth24Stencil8,
         clear_color=bg.to_clear_color(),
       )
-      while @exwin_rhi.next_frame(sc) {
+      if show_win && can_compare {
+        while @exwin_rhi.next_frame(sc) {
+          renderer.render_swapchain(sc, @exwin_2d.fit(dl, w, h, sc), clear_color=bg)
+        }
+        sc.destroy()
+      } else {
+        // One frame, then return. A software rasteriser cannot sustain this scene
+        // at 60 Hz -- the browser's GPU watchdog takes the tab down mid-loop -- and
+        // the point of presenting here is to look at a frame, not to animate it.
+        // The swapchain is left alive on purpose: destroying it removes the canvas
+        // the frame is checked in.
         renderer.render_swapchain(sc, @exwin_2d.fit(dl, w, h, sc), clear_color=bg)
+        // The canvas only shows what the browser composited, so hand the event
+        // loop back a few times before returning; a script that never yields
+        // presents nothing.
+        for i = 0; i < 3; i = i + 1 {
+          let _ = @app.next_frame(sc)
+        }
       }
-      sc.destroy()
     }
 
     rt.destroy()

@@ -130,6 +130,32 @@ portrait screenshot.
   updates state, re-renders and reads back again — the two readbacks must
   differ. All pass on SwiftShader (see the 3D diagnosis below).
 
+## M3 features
+
+- **Vulkan 1.1/1.2 fallback.** The instance requests 1.3 but clamps to a genuine
+  1.1/1.2 loader (`vkEnumerateInstanceVersion`); on such devices
+  `dynamicRendering` + `synchronization2` are enabled through
+  `VK_KHR_dynamic_rendering` / `VK_KHR_synchronization2` (extension feature
+  structs in the `pNext` chain), and the dispatch resolves 1.3-promoted entry
+  points via their `KHR` aliases when the core name is absent. 1.2-only features
+  (indirect count, descriptor indexing) are gated off on 1.1. Validated by forcing
+  the extension path on Lavapipe (`rhi/triangle`, `3d/hello` OK).
+- **AChoreographer frame pacing.** Opt-in via `TYCHO_ANDROID_CHOREOGRAPHER=1`. A
+  dedicated thread runs its own `ALooper` + `AChoreographer` frame callback and
+  publishes the vsync timestamp/period; `plat.wait_frame()` (called from
+  `app.next_frame`) sleeps to the next refresh boundary. Default off — FIFO
+  present already vsync-locks. Verified on the emulator (clock starts, renders).
+- **Pre-rotation.** When the surface's supported transforms lack identity and the
+  current transform is 90°/270°, the swapchain swaps its extent and presents with
+  that `preTransform`, so the compositor skips a rotation blit. The emulator
+  reports identity, so this path is exercised only on rotated real devices.
+- **x86_64 emulator.** `TYCHO_ANDROID_ABI=x86_64` builds for the API-36 emulator
+  image (shipping artifacts remain arm64-v8a).
+
+GameActivity (androidx.games) is the remaining M3 evolution: it needs the
+androidx dependency + a Java/JNI bridge (soft keyboard, text input) and is not
+part of the zero-Java NativeActivity MVP.
+
 ## Scope
 
 Adapted: every example with `scene.mbt` + `native/` (54 scenes, incl.

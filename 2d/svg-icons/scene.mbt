@@ -115,7 +115,10 @@ fn windowed_ssim(
 }
 
 ///|
-fn main {
+///|
+/// The scene. Runs on either backend: it only asks the device, the renderer and
+/// the app for work, never which target it is on.
+pub async fn run() -> Unit {
   try {
     let opts = @exwin.Options::parse("2d/svg-icons")
     let show_win = opts.window
@@ -126,6 +129,10 @@ fn main {
         headless=!show_win,
       ),
     )
+    if !@app.wait_device_ready(dev) {
+      println("[2d/svg-icons] FAIL — device never became ready")
+      return
+    }
     let w = 800
     let h = 600
     let sx = Float::from_int(w) / (1920.0 : Float)

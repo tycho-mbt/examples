@@ -2,6 +2,7 @@
 package "laplaceliu/tycho_vulkan_examples/2d/svg-icons"
 
 // Values
+pub async fn run() -> Unit
 
 // Errors
 

@@ -378,7 +378,7 @@ fn main {
     scene_writer.push_vec3_padded(ldir.to_vec3())
 
     let scene_ubo = dev.create_buffer(144, @rhi.BufferKind::Uniform)
-    scene_ubo.upload_floats(scene_writer.buffer(), scene_writer.length(), -1)
+    scene_ubo.upload_floats(scene_writer.buffer(), 0, scene_writer.length())
 
     let cmd = dev.begin_commands()
     // Pass 1: Depth-only shadow map into Depth24Stencil8

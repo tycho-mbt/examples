@@ -61,6 +61,23 @@ fn luminance(px : FixedArray[Byte], i : Int) -> Double {
 }
 
 ///|
+///|
+/// Bytes that differ between two RGBA captures of the same size.
+///
+/// The AA comparison needs a number that is not a similarity ratio: a frame that
+/// was never re-rendered is *identical* to the previous one, which SSIM reports
+/// as a perfect score.
+fn differing_bytes(a : FixedArray[Byte], b : FixedArray[Byte]) -> Int {
+  let n = if a.length() < b.length() { a.length() } else { b.length() }
+  let mut count = 0
+  for i = 0; i < n; i = i + 1 {
+    if a[i] != b[i] {
+      count = count + 1
+    }
+  }
+  count
+}
+
 fn windowed_ssim(
   a : FixedArray[Byte],
   b : FixedArray[Byte],
@@ -214,8 +231,13 @@ pub async fn run() -> Unit {
 
     if can_compare && msaa_ran {
       let score = windowed_ssim(cov_px, msaa_px, w, h)
+      // SSIM alone cannot distinguish "the two passes agree closely" from "the
+      // second pass never reached the target": both read as ~1.0. Counting the
+      // bytes that actually differ does distinguish them, and every regression
+      // found in this renderer so far was of the second kind.
+      let differing = differing_bytes(cov_px, msaa_px)
       println(
-        "{\"ssim\":\{score},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
+        "{\"ssim\":\{score},\"diff_bytes\":\{differing},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
       )
       let errs = dev.validation_errors()
       let ok = score >= 0.98 &&

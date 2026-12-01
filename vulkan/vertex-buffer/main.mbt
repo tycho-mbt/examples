@@ -268,7 +268,7 @@ fn main {
       println("[vulkan/vertex-buffer] SKIP — no window backend (Wayland/X11/Win32 unavailable)")
       return
     }
-    surface = @win.create_surface(inst, win)
+    surface = @wsi.create_surface(inst, win)
     let caps = @vk.VkSurfaceCapabilitiesKHR::new()
     let _ = (ifn.vkGetPhysicalDeviceSurfaceCapabilitiesKHR)(phys, surface, caps)
     let fc = FixedArray::make(1, (0 : UInt32))

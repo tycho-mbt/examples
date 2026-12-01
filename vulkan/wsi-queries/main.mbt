@@ -137,7 +137,7 @@ fn main {
     println("[vulkan/wsi-queries] SKIP — no window backend (Wayland/X11/Win32 unavailable)")
     return
   }
-  let surface = @win.create_surface(inst, win)
+  let surface = @wsi.create_surface(inst, win)
 
   // 1. Surface support
   let supported = FixedArray::make(1, (0 : UInt32))

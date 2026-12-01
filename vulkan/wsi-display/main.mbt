@@ -195,7 +195,7 @@ fn main {
     println("[vulkan/wsi-display] SKIP — no window backend (Wayland/X11/Win32 unavailable)")
     return
   }
-  let surface = @win.create_surface(inst, win)
+  let surface = @wsi.create_surface(inst, win)
 
   // Guard platform presentation calls that require a live Xlib/XCB/Wayland display handle
   let run_xcb = false

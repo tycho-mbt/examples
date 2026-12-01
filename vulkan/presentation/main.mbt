@@ -53,7 +53,7 @@ fn main {
     println("[vulkan/presentation] SKIP — no window backend (Wayland/X11/Win32 unavailable)")
     return
   }
-  let surface = @win.create_surface(inst, win)
+  let surface = @wsi.create_surface(inst, win)
 
   // --- Surface capabilities + formats ---
   let caps = @vk.VkSurfaceCapabilitiesKHR::new()

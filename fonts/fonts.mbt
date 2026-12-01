@@ -9,14 +9,21 @@
 //
 // Every accessor returns empty bytes when no candidate exists, so each example
 // keeps its existing builtin-font / skip / fail behaviour.
+//
+// The platform comes from `@plat.Target` rather than `@win.platform()`: the
+// window module is native-only, so importing it for its OS enum made this
+// package -- and therefore every 2D example -- impossible to build for the
+// browser. `Target` is target-independent and knows about `Os::Web`, where there
+// is no filesystem to search, so the Web branch returns no candidates at all and
+// callers take their existing "no font" path.
 
 ///|
 fn join(dir : String, name : String) -> String {
   if dir == "" {
     return ""
   }
-  let sep = match @win.platform() {
-    @win.Platform::Windows => "\\"
+  let sep = match @plat.Target::current().os {
+    @plat.Os::Windows => "\\"
     _ => "/"
   }
   if dir.has_suffix("/") || dir.has_suffix("\\") {
@@ -59,8 +66,9 @@ fn candidates(
   if env_dir != "" {
     out.push(join(env_dir, canonical))
   }
-  match @win.platform() {
-    @win.Platform::Windows => {
+  match @plat.Target::current().os {
+    @plat.Os::Web => ()
+    @plat.Os::Windows => {
       let windir = match @env.get_env_var("WINDIR") {
         Some(dir) => dir
         None => "C:\\Windows"
@@ -71,7 +79,7 @@ fn candidates(
         out.push(join(fonts, name))
       }
     }
-    @win.Platform::MacOS => {
+    @plat.Os::MacOS => {
       for path in macos_paths {
         out.push(path)
       }

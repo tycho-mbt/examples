@@ -10,3 +10,6 @@ options(overrides: [
   "laplaceliu/tycho/rhi/backend/native",
   "laplaceliu/tycho/plat/backend/native",
 ])
+
+// Native-only host: its dependency graph cannot be built for the browser.
+supported_targets = "native"

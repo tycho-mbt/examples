@@ -146,12 +146,18 @@ pub fn Options::capture(
   if self.screenshot == "" {
     return
   }
-  let ok = @shader.save_png(
-    self.screenshot,
-    DEFAULT_WIDTH,
-    DEFAULT_HEIGHT,
-    letterbox(width, height, pixels, bgra=bgra),
-  )
+  let frame = letterbox(width, height, pixels, bgra=bgra)
+  let ok = try {
+    @image.save_png_rgba(
+      self.screenshot,
+      DEFAULT_WIDTH,
+      DEFAULT_HEIGHT,
+      Bytes::from_array(frame),
+    )
+    true
+  } catch {
+    _ => false
+  }
   let status = if ok { "ok" } else { "failed" }
   println("[" + self.name + "] screenshot=" + self.screenshot + " " + status)
 }

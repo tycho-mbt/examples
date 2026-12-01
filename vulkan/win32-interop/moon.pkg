@@ -5,3 +5,6 @@ import {
 }
 
 pkgtype(kind: "executable")
+
+// Native-only host: its dependency graph cannot be built for the browser.
+supported_targets = "native"

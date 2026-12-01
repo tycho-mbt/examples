@@ -3,8 +3,3 @@ import {
   "laplaceliu/tycho/plat" @plat,
   "laplaceliu/tycho_vulkan_examples/exwin" @exwin,
 }
-
-options(overrides: [
-  "laplaceliu/tycho/rhi/backend/native",
-  "laplaceliu/tycho/plat/backend/native",
-])

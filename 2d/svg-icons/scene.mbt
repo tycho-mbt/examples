@@ -115,16 +115,17 @@ fn windowed_ssim(
 }
 
 ///|
-/// `Texture::readback`, with a backend that cannot do it reported as an empty
+/// `Texture::readback`, with a backend that cannot deliver reported as an empty
 /// result instead of raising in the middle of a scene.
 ///
 /// Reading a *rendered* texture needs `copyTextureToBuffer` + `mapAsync`, and
-/// `mapAsync` is a promise while this ABI is synchronous -- so a browser says no.
-fn try_readback(tex : @rhi.Texture) -> FixedArray[Byte] {
-  try {
-    tex.readback()
-  } catch {
-    _ => FixedArray::make(0, (0 : Byte))
+/// `mapAsync` is a promise while this ABI is synchronous. `@app::read_texture` is
+/// where that is turned back into something awaitable, so the scene reads the same
+/// way on both targets.
+async fn try_readback(tex : @rhi.Texture) -> FixedArray[Byte] {
+  match @app.read_texture(tex) {
+    Some(px) => px
+    None => FixedArray::make(0, (0 : Byte))
   }
 }
 
@@ -187,6 +188,10 @@ pub async fn run() -> Unit {
     // device, not a scene failure: the frame still renders, it just cannot be
     // diffed, and the canvas screenshot is what a reviewer compares instead.
     let can_compare = cov_px.length() > 0 && msaa_px.length() > 0
+    // The comparison is only meaningful when the device actually took the MSAA
+    // path: with no multisampled passes both renders are the coverage render, and
+    // their agreement says nothing about antialiasing quality.
+    let msaa_ran = msaa_stats.path_passes > 0
 
     // "Animation zoom": rebuild the scene at 1.1x and render coverage only.
     let cz = @g2d.Canvas::new()
@@ -207,7 +212,7 @@ pub async fn run() -> Unit {
     renderer.render_offscreen( rt,cz.finish(), clear_color=bg)
     let zoom_stats = renderer.stats()
 
-    if can_compare {
+    if can_compare && msaa_ran {
       let score = windowed_ssim(cov_px, msaa_px, w, h)
       println(
         "{\"ssim\":\{score},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
@@ -232,19 +237,24 @@ pub async fn run() -> Unit {
       // Nothing to compare, so report the counters instead: they say whether the
       // renderer took the same branches as the native run (icon count, path
       // passes, MSAA passes, draw calls), which is the part of the check that
-      // does not need pixels.
+      // does not need pixels. `ssim` is null rather than 1 for the same reason:
+      // comparing a frame against itself is not a comparison.
       println(
         "{\"ssim\":null,\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
       )
       println(
-        "[2d/svg-icons] this backend cannot read rendered pixels back; the counters above are what it can still check",
+        if !can_compare {
+          "[2d/svg-icons] this backend cannot read rendered pixels back; the counters above are what it can still check"
+        } else {
+          "[2d/svg-icons] this backend ran no multisampled passes; coverage alone is what the counters above can report"
+        },
       )
     }
     // A backend with no readback cannot run the comparison, so it presents the
     // same display list instead: the frame is still produced and can be looked at
     // (or screenshotted), which is the only check available there. `--window`
     // asks for this explicitly on a backend that can also read back.
-    if show_win || !can_compare {
+    if show_win || !can_compare || !msaa_ran {
       renderer.set_coverage_enabled(true)
       let sc = @exwin_rhi.open(
         dev,

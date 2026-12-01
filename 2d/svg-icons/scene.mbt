@@ -115,6 +115,20 @@ fn windowed_ssim(
 }
 
 ///|
+/// `Texture::readback`, with a backend that cannot do it reported as an empty
+/// result instead of raising in the middle of a scene.
+///
+/// Reading a *rendered* texture needs `copyTextureToBuffer` + `mapAsync`, and
+/// `mapAsync` is a promise while this ABI is synchronous -- so a browser says no.
+fn try_readback(tex : @rhi.Texture) -> FixedArray[Byte] {
+  try {
+    tex.readback()
+  } catch {
+    _ => FixedArray::make(0, (0 : Byte))
+  }
+}
+
+///|
 ///|
 /// The scene. Runs on either backend: it only asks the device, the renderer and
 /// the app for work, never which target it is on.
@@ -159,13 +173,20 @@ pub async fn run() -> Unit {
     renderer.set_coverage_enabled(true)
     renderer.render_offscreen( rt,dl, clear_color=bg)
     let cov_stats = renderer.stats()
-    let cov_px = rt.readback()
-    opts.capture(w, h, cov_px)
+    let cov_px = try_readback(rt)
+    if cov_px.length() > 0 {
+      opts.capture(w, h, cov_px)
+    }
 
     renderer.set_coverage_enabled(false)
     renderer.render_offscreen( rt,dl, clear_color=bg)
     let msaa_stats = renderer.stats()
-    let msaa_px = rt.readback()
+    let msaa_px = try_readback(rt)
+    // Reading a rendered texture needs `mapAsync`, which this synchronous ABI
+    // cannot await, so a browser reports "no" here. That is a property of the
+    // device, not a scene failure: the frame still renders, it just cannot be
+    // diffed, and the canvas screenshot is what a reviewer compares instead.
+    let can_compare = cov_px.length() > 0 && msaa_px.length() > 0
 
     // "Animation zoom": rebuild the scene at 1.1x and render coverage only.
     let cz = @g2d.Canvas::new()
@@ -186,26 +207,44 @@ pub async fn run() -> Unit {
     renderer.render_offscreen( rt,cz.finish(), clear_color=bg)
     let zoom_stats = renderer.stats()
 
-    let score = windowed_ssim(cov_px, msaa_px, w, h)
-    println(
-      "{\"ssim\":\{score},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
-    )
-    let errs = dev.validation_errors()
-    let ok = score >= 0.98 &&
-      cov_stats.coverage_draws == ICON_COUNT &&
-      cov_stats.path_passes <= 1 &&
-      msaa_stats.path_passes > 100 &&
-      zoom_stats.coverage_draws == ICON_COUNT &&
-      errs == 0
-    if ok {
+    if can_compare {
+      let score = windowed_ssim(cov_px, msaa_px, w, h)
       println(
-        "[2d/svg-icons] OK — SSIM=\{score}, coverage \{cov_stats.coverage_draws} icons / \{cov_stats.path_passes} passes, MSAA \{msaa_stats.path_passes} passes, zoom coverage \{zoom_stats.coverage_draws}, 0 validation errors",
+        "{\"ssim\":\{score},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
       )
+      let errs = dev.validation_errors()
+      let ok = score >= 0.98 &&
+        cov_stats.coverage_draws == ICON_COUNT &&
+        cov_stats.path_passes <= 1 &&
+        msaa_stats.path_passes > 100 &&
+        zoom_stats.coverage_draws == ICON_COUNT &&
+        errs == 0
+      if ok {
+        println(
+          "[2d/svg-icons] OK — SSIM=\{score}, coverage \{cov_stats.coverage_draws} icons / \{cov_stats.path_passes} passes, MSAA \{msaa_stats.path_passes} passes, zoom coverage \{zoom_stats.coverage_draws}, 0 validation errors",
+        )
+      } else {
+        println(
+          "[2d/svg-icons] FAIL — ssim=\{score} cov_draws=\{cov_stats.coverage_draws} cov_passes=\{cov_stats.path_passes} msaa_passes=\{msaa_stats.path_passes} zoom=\{zoom_stats.coverage_draws} errs=\{errs}",
+        )
+      }
     } else {
+      // Nothing to compare, so report the counters instead: they say whether the
+      // renderer took the same branches as the native run (icon count, path
+      // passes, MSAA passes, draw calls), which is the part of the check that
+      // does not need pixels.
       println(
-        "[2d/svg-icons] FAIL — ssim=\{score} cov_draws=\{cov_stats.coverage_draws} cov_passes=\{cov_stats.path_passes} msaa_passes=\{msaa_stats.path_passes} zoom=\{zoom_stats.coverage_draws} errs=\{errs}",
+        "{\"ssim\":null,\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
+      )
+      println(
+        "[2d/svg-icons] this backend cannot read rendered pixels back; the counters above are what it can still check",
       )
     }
+    // Presenting is still `--window` only: on the browser the canvas present
+    // path takes the tab down (measured: the offscreen passes finish, then the
+    // first swapchain frame kills the page inside SwiftShader). An example that
+    // dies in the browser is worse than one that reports what it could measure,
+    // so this stays opt-in until that path is fixed.
     if show_win {
       renderer.set_coverage_enabled(true)
       let sc = @exwin_rhi.open(

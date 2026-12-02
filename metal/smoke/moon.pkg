@@ -1,0 +1,7 @@
+import {
+  "laplaceliu/tycho_metal" @mtl,
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

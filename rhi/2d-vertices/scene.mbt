@@ -48,6 +48,8 @@ pub async fn run() -> Unit {
       @g2d.wgsl_vertices_frag,
       dxil_vert~,
       dxil_frag~,
+      msl_vert~,
+      msl_frag~,
     )
     let vertex_buffer = dev.create_buffer_with(
       quad_vertices.length() * 4,

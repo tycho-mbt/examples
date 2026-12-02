@@ -29,9 +29,9 @@ pub async fn read_texture(@rhi.Texture, budget_ms? : Int32) -> FixedArray[Byte]
 
 pub async fn run_window(@rhi.Swapchain, @exwin.Options, (Int32) -> Unit raise) -> Int32
 
-pub fn select_shaders(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, wgsl_vs? : String, wgsl_fs? : String, dxil_vert? : FixedArray[UInt32], dxil_frag? : FixedArray[UInt32]) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
+pub fn select_shaders(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, wgsl_vs? : String, wgsl_fs? : String, dxil_vert? : FixedArray[UInt32], dxil_frag? : FixedArray[UInt32], msl_vert? : FixedArray[UInt32], msl_frag? : FixedArray[UInt32]) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
 
-pub fn select_shaders_split(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, String, wgsl_vs? : String, wgsl_fs? : String, dxil_vert? : FixedArray[UInt32], dxil_frag? : FixedArray[UInt32]) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
+pub fn select_shaders_split(@rhi.Device, FixedArray[UInt32], FixedArray[UInt32], String, String, wgsl_vs? : String, wgsl_fs? : String, dxil_vert? : FixedArray[UInt32], dxil_frag? : FixedArray[UInt32], msl_vert? : FixedArray[UInt32], msl_frag? : FixedArray[UInt32]) -> (FixedArray[UInt32], FixedArray[UInt32], String, String)
 
 pub async fn try_read_texture(@rhi.Texture, budget_ms? : Int32) -> FixedArray[Byte]
 

@@ -32,7 +32,7 @@ pub async fn run() -> Unit {
   try {
     let dev = @exwin_rhi.open_device(opts)
     let (vert, frag, vs_entry, fs_entry) = @exwin_rhi.select_shaders(
-      dev, spv_vert, spv_frag, wgsl_source, dxil_vert~, dxil_frag~,
+      dev, spv_vert, spv_frag, wgsl_source, dxil_vert~, dxil_frag~, msl_vert~, msl_frag~,
     )
     let vbuf = dev.create_buffer_with(
       quad_vertices.length() * 4,

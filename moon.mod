@@ -14,6 +14,7 @@ import {
   "laplaceliu/tycho_image@0.10.0",
   "laplaceliu/tycho_vulkan@0.9.0",
   "laplaceliu/tycho_dx12@0.1.0",
+  "laplaceliu/tycho_metal@0.1.0",
   "laplaceliu/tycho_window@0.10.0",
   "laplaceliu/tycho_shader@0.10.0",
   "laplaceliu/tycho_webgpu@0.1.0",

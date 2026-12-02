@@ -1,0 +1,7 @@
+import {
+  "laplaceliu/tycho_webgpu/native" @wgpu,
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "native"

@@ -56,9 +56,10 @@ fn main {
       shader_cs_dxil,
       0,
       0,
-      0,
       1,
-      0)
+      0,
+      0,
+    )
 
     let cmd = dev.begin_commands()
     cmd.bind_pipeline(pipe)

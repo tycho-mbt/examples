@@ -71,11 +71,26 @@ pub fn build_hud(
   theme : Theme,
   width : Float,
   height : Float,
+  input? : Input? = None,
 ) -> @g2d.DisplayList {
   let canvas = @g2d.Canvas::new()
   let face = ui_face()
   let ink = @g2d.Color::from_rgba8(74, 52, 32, a=255)
   let soft = @g2d.Color::from_rgba8(122, 92, 60, a=255)
+  let touch = match input {
+    Some(i) => i.is_touch()
+    None => false
+  }
+  let hint_start = if touch {
+    "Tap to set off"
+  } else {
+    "Press SPACE or click to set off"
+  }
+  let hint_again = if touch {
+    "Tap to row again"
+  } else {
+    "Press SPACE or click to row again"
+  }
 
   if game.state == GameState::Playing || game.state == GameState::Ended {
     // Score panel (top-left).
@@ -229,7 +244,7 @@ pub fn build_hud(
     text(
       canvas,
       face,
-      "Press SPACE or click to set off",
+      hint_start,
       cx,
       cy + (200.0 : Float),
       (17.0 : Float),
@@ -309,7 +324,7 @@ pub fn build_hud(
     text(
       canvas,
       face,
-      "Press SPACE or click to row again",
+      hint_again,
       cx,
       cy + (244.0 : Float),
       (16.0 : Float),
@@ -318,6 +333,36 @@ pub fn build_hud(
       align=@g2d.TextAlign::Center,
       width=cw,
     )
+  }
+
+  // Virtual joystick (touch only): base ring at the press point, knob tracks
+  // the clamped drag. Drawn last so it sits above the panels.
+  match input {
+    Some(inp) =>
+      match inp.joystick() {
+        Some((ox, oy, kx, ky, r)) => {
+          canvas.draw_circle(
+            @g2d.Point::new(ox, oy),
+            r,
+            @g2d.Paint::fill(@g2d.Color::from_rgba8(20, 40, 50, a=70)),
+          )
+          canvas.draw_circle(
+            @g2d.Point::new(ox, oy),
+            r,
+            @g2d.Paint::stroke(
+              @g2d.Color::from_rgba8(255, 255, 255, a=140),
+              (3.0 : Float),
+            ),
+          )
+          canvas.draw_circle(
+            @g2d.Point::new(kx, ky),
+            r * (0.32 : Float),
+            @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 245, 220, a=210)),
+          )
+        }
+        None => ()
+      }
+    None => ()
   }
 
   canvas.finish()

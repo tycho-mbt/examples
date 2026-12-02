@@ -1,6 +1,15 @@
 // Unified input layer — ported from the reference `src/core/Input.ts`.
-// Desktop: WASD / arrow keys + Space to croak. Pointer: press-and-drag to
-// steer relative to the screen; release to drift.
+//
+// Desktop: WASD / arrow keys + Space to croak; press-and-drag with the mouse to
+// steer relative to the press point (scaled in pixels for an 800x600 window).
+//
+// Touch (Android/iOS): a normalised dynamic joystick. A finger press anchors the
+// stick at the touch point and the drag vector is scaled by a fraction of the
+// screen's short side, so control is resolution-independent and a fingertip
+// jitter near the anchor can never slam the rudder to full lock (the old
+// `dx / 70px` mapping saturated instantly on a 2400px phone and the boat spun).
+// A tap (press + release without moving) croaks / starts a run; two fingers
+// pinch to zoom.
 
 ///|
 pub struct Input {
@@ -16,6 +25,15 @@ pub struct Input {
   mut curr_x : Float
   mut curr_y : Float
   mut wheel : Float
+  // --- touch joystick ---
+  mut touch_mode : Bool
+  mut radius : Float // full-deflection drag distance in pixels
+  mut primary_id : Int
+  mut secondary_id : Int
+  mut moved : Bool // did the primary finger move beyond the tap slop?
+  mut sec_x : Float
+  mut sec_y : Float
+  mut pinch_dist : Float
 }
 
 ///|
@@ -33,6 +51,34 @@ pub fn Input::new() -> Input {
     curr_x: (0.0 : Float),
     curr_y: (0.0 : Float),
     wheel: (0.0 : Float),
+    touch_mode: false,
+    radius: (200.0 : Float),
+    primary_id: -1,
+    secondary_id: -1,
+    moved: false,
+    sec_x: (0.0 : Float),
+    sec_y: (0.0 : Float),
+    pinch_dist: (0.0 : Float),
+  }
+}
+
+///|
+pub fn Input::is_touch(self : Input) -> Bool {
+  self.touch_mode
+}
+
+///|
+pub fn Input::enable_touch(self : Input) -> Unit {
+  self.touch_mode = true
+}
+
+///|
+/// Track the frame size so the joystick's full-deflection radius stays a
+/// resolution-independent fraction of the short side.
+pub fn Input::set_viewport(self : Input, w : Int, h : Int) -> Unit {
+  let short = if w < h { w } else { h }
+  if short > 0 {
+    self.radius = fi(short) * (0.24 : Float)
   }
 }
 
@@ -45,6 +91,10 @@ pub fn Input::clear(self : Input) -> Unit {
   self.croak = false
   self.pointer_active = false
   self.wheel = (0.0 : Float)
+  self.primary_id = -1
+  self.secondary_id = -1
+  self.moved = false
+  self.pinch_dist = (0.0 : Float)
 }
 
 ///|
@@ -64,29 +114,113 @@ fn set_key(self : Input, key : @plat.KeyCode, down : Bool) -> Unit {
 
 ///|
 pub fn Input::handle(self : Input, event : @plat.Event) -> Unit {
-  match event {
-    @plat.Event::KeyDown(key, _) => self.set_key(key, true)
-    @plat.Event::KeyUp(key, _) => self.set_key(key, false)
-    @plat.Event::MouseDown(@plat.MouseButton::Left, x, y) =>
-      if self.enabled && !self.pointer_active {
-        self.pointer_active = true
-        self.origin_x = fi(x)
-        self.origin_y = fi(y)
-        self.curr_x = self.origin_x
-        self.curr_y = self.origin_y
-      }
-    @plat.Event::MouseMove(x, y) =>
-      if self.pointer_active {
-        self.curr_x = fi(x)
-        self.curr_y = fi(y)
-      }
-    @plat.Event::MouseUp(@plat.MouseButton::Left, _, _) =>
-      self.pointer_active = false
-    @plat.Event::MouseScroll(_, dy) =>
-      if self.enabled {
-        self.wheel = self.wheel + fi(dy)
-      }
-    _ => ()
+  if self.touch_mode {
+    // The Android bridge mirrors the primary touch as compatible mouse events;
+    // in touch mode we drive everything from the native Touch events instead so
+    // the two paths do not double-handle the same finger.
+    match event {
+      @plat.Event::TouchDown(id, x, y) => self.touch_down(id, fi(x), fi(y))
+      @plat.Event::TouchMove(id, x, y) => self.touch_move(id, fi(x), fi(y))
+      @plat.Event::TouchUp(id, _x, _y) => self.touch_up(id)
+      _ => ()
+    }
+  } else {
+    match event {
+      @plat.Event::KeyDown(key, _) => self.set_key(key, true)
+      @plat.Event::KeyUp(key, _) => self.set_key(key, false)
+      @plat.Event::MouseDown(@plat.MouseButton::Left, x, y) =>
+        if self.enabled && !self.pointer_active {
+          self.pointer_active = true
+          self.origin_x = fi(x)
+          self.origin_y = fi(y)
+          self.curr_x = self.origin_x
+          self.curr_y = self.origin_y
+        }
+      @plat.Event::MouseMove(x, y) =>
+        if self.pointer_active {
+          self.curr_x = fi(x)
+          self.curr_y = fi(y)
+        }
+      @plat.Event::MouseUp(@plat.MouseButton::Left, _, _) =>
+        self.pointer_active = false
+      @plat.Event::MouseScroll(_, dy) =>
+        if self.enabled {
+          self.wheel = self.wheel + fi(dy)
+        }
+      _ => ()
+    }
+  }
+}
+
+fn touch_down(self : Input, id : Int, x : Float, y : Float) -> Unit {
+  if !self.enabled {
+    return
+  }
+  if !self.pointer_active {
+    self.pointer_active = true
+    self.primary_id = id
+    self.origin_x = x
+    self.origin_y = y
+    self.curr_x = x
+    self.curr_y = y
+    self.moved = false
+  } else if self.secondary_id < 0 {
+    self.secondary_id = id
+    self.sec_x = x
+    self.sec_y = y
+    let dx = self.sec_x - self.curr_x
+    let dy = self.sec_y - self.curr_y
+    self.pinch_dist = @tmath.sqrt(dx * dx + dy * dy)
+  }
+}
+
+fn touch_move(self : Input, id : Int, x : Float, y : Float) -> Unit {
+  if id == self.primary_id {
+    self.curr_x = x
+    self.curr_y = y
+    let dx = self.curr_x - self.origin_x
+    let dy = self.curr_y - self.origin_y
+    // A few pixels of slop so a tap reads as a tap, not a tiny drag.
+    if @tmath.sqrt(dx * dx + dy * dy) > (14.0 : Float) {
+      self.moved = true
+    }
+  } else if id == self.secondary_id {
+    self.sec_x = x
+    self.sec_y = y
+    let dx = self.sec_x - self.curr_x
+    let dy = self.sec_y - self.curr_y
+    let d = @tmath.sqrt(dx * dx + dy * dy)
+    if self.pinch_dist > (1.0 : Float) {
+      // Spreading the fingers zooms in (positive wheel), pinching zooms out.
+      self.wheel = self.wheel + (d - self.pinch_dist) * (0.05 : Float)
+    }
+    self.pinch_dist = d
+  }
+}
+
+fn touch_up(self : Input, id : Int) -> Unit {
+  if id == self.primary_id {
+    // A tap (no meaningful drag) is a croak / start request.
+    if !self.moved {
+      self.croak = true
+    }
+    self.pointer_active = false
+    self.primary_id = -1
+    // If a second finger is still down, promote it so steering continues.
+    if self.secondary_id >= 0 {
+      self.primary_id = self.secondary_id
+      self.secondary_id = -1
+      self.origin_x = self.sec_x
+      self.origin_y = self.sec_y
+      self.curr_x = self.origin_x
+      self.curr_y = self.origin_y
+      self.pointer_active = true
+      self.moved = true
+      self.pinch_dist = (0.0 : Float)
+    }
+  } else if id == self.secondary_id {
+    self.secondary_id = -1
+    self.pinch_dist = (0.0 : Float)
   }
 }
 
@@ -95,6 +229,9 @@ pub fn Input::handle(self : Input, event : @plat.Event) -> Unit {
 pub fn Input::sample(self : Input) -> (Float, Float) {
   if !self.enabled {
     return ((0.0 : Float), (0.0 : Float))
+  }
+  if self.touch_mode {
+    return self.sample_touch()
   }
   let mut throttle = (0.0 : Float)
   let mut steer = (0.0 : Float)
@@ -126,6 +263,47 @@ pub fn Input::sample(self : Input) -> (Float, Float) {
     }
   }
   ((0.0 : Float), (0.0 : Float))
+}
+
+fn Input::sample_touch(self : Input) -> (Float, Float) {
+  if !self.pointer_active {
+    return ((0.0 : Float), (0.0 : Float))
+  }
+  let dx = self.curr_x - self.origin_x
+  let dy = self.curr_y - self.origin_y
+  let dist = @tmath.sqrt(dx * dx + dy * dy)
+  let dead = self.radius * (0.12 : Float)
+  if dist < dead {
+    return ((0.0 : Float), (0.0 : Float))
+  }
+  let nx = @tmath.clamp_f(dx / self.radius, -(1.0 : Float), (1.0 : Float))
+  let ny = @tmath.clamp_f(dy / self.radius, -(1.0 : Float), (1.0 : Float))
+  // Drag up = forward; drag right = turn right (steer < 0 turns right).
+  let throttle = -ny
+  // Require some way on for full rudder authority: a stationary boat no longer
+  // pirouettes the instant a finger drifts sideways.
+  let authority = (0.4 : Float) + (0.6 : Float) * @tmath.abs_f(throttle)
+  let steer = -nx * authority * (0.9 : Float)
+  (throttle, steer)
+}
+
+///|
+/// Joystick visual `(origin_x, origin_y, knob_x, knob_y, radius)` while a touch
+/// drag is active; `None` on desktop or when idle.
+pub fn Input::joystick(self : Input) -> (Float, Float, Float, Float, Float)? {
+  if !self.touch_mode || !self.pointer_active {
+    return None
+  }
+  let dx = self.curr_x - self.origin_x
+  let dy = self.curr_y - self.origin_y
+  let dist = @tmath.sqrt(dx * dx + dy * dy)
+  let r = self.radius
+  let (kx, ky) = if dist > r && dist > (0.0 : Float) {
+    (self.origin_x + dx / dist * r, self.origin_y + dy / dist * r)
+  } else {
+    (self.curr_x, self.curr_y)
+  }
+  Some((self.origin_x, self.origin_y, kx, ky, r))
 }
 
 ///|

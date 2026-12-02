@@ -19,6 +19,10 @@ moon build --target native examples/general/frog-ferry/native
 `WASD` / arrow keys row, `Space` croaks a ripple, the wheel zooms. Without
 `--window` the example runs headless and verifies itself.
 
+On Android (`TYCHO_ANDROID=1`) the controls switch to a normalised dynamic
+virtual joystick: drag to row/turn, tap to start or croak, pinch to zoom — see
+[`../../android/frog-ferry`](../../android/frog-ferry).
+
 The game logic is a `library` package (`general/frog-ferry`); `native/` and
 `android/` (plus the top-level `android/frog-ferry` example) are thin entries
 that call `run()`. On Android it renders landscape at the device resolution —

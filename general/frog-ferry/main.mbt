@@ -552,6 +552,11 @@ pub async fn run() -> Unit {
     } else {
       let sc = @exwin_rhi.open(dev, opts)
       input.enabled = true
+      // Touchscreen hosts (the Android bridge sets TYCHO_ANDROID=1) get the
+      // normalised virtual-joystick scheme instead of pixel-scaled mouse drag.
+      if @exwin.get_env("TYCHO_ANDROID") == "1" {
+        input.enable_touch()
+      }
       camera.snap_to(scene, boat.position())
       while true {
         let (events, stop) = @exwin_rhi.poll_async(sc)
@@ -561,14 +566,20 @@ pub async fn run() -> Unit {
         let mut click = false
         for ev in events {
           input.handle(ev)
-          match ev {
-            @plat.Event::MouseDown(@plat.MouseButton::Left, _, _) => click = true
-            _ => ()
+          // On touch, a drag also emits a compatibility MouseDown; only treat a
+          // desktop mouse press as the "start/click" gesture, so a steering drag
+          // never starts a run on its own (tap-to-start goes through `croak`).
+          if !input.is_touch() {
+            match ev {
+              @plat.Event::MouseDown(@plat.MouseButton::Left, _, _) => click = true
+              _ => ()
+            }
           }
         }
         let dt = clock.tick(Float::from_double(@rhi.Swapchain::time()))
         let elapsed = clock.elapsed()
         let (w, h) = sc.framebuffer_size()
+        input.set_viewport(w, h)
         camera.resize(scene, fi(w), fi(h))
 
         let croak = input.take_croak()
@@ -614,7 +625,7 @@ pub async fn run() -> Unit {
         }
         let cmd = sc.begin_frame_commands()
         renderer.render_swapchain_into(cmd, sc, scene, camera.cam)
-        let hud = build_hud(game, theme, fi(w), fi(h))
+        let hud = build_hud(game, theme, fi(w), fi(h), input=Some(input))
         g2d.render_swapchain_pass(
           cmd,
           sc,

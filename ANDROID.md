@@ -129,6 +129,10 @@ portrait screenshot.
   regressions that bisect the 3D rendering path. Each renders, reads back,
   updates state, re-renders and reads back again — the two readbacks must
   differ. All pass on SwiftShader (see the 3D diagnosis below).
+- `examples/android/depth-sample-probe` renders a known depth (`gl_Position.z
+  = 0.5` -> depth 0.5), transitions the depth attachment for sampling, then
+  samples it in a second pass and reads the value back (~128). It regresses the
+  depth-as-sample-texture path used by SSAO/TAA.
 
 ## M3 features
 
@@ -191,13 +195,34 @@ subset is listed by the device suite.
   pixel-difference passes (MSAA, SSAO, TAA, point/shadow atlases, iridescence,
   clearcoat, HDR-IBL, animation, fog/sheen variants). They render cleanly (0
   validation errors) and pass on desktop Lavapipe.
-- **RHI is sound:** the four probes all pass on SwiftShader, so the 3D failures
+- **RHI is sound:** the probes all pass on SwiftShader, so the 3D failures
   are *not* a generic offscreen / buffer-update / readback bug (see the diagnosis
   below).
 - **On-screen APK:** `3d/showcase` renders portrait (1080x2424); a one-finger
   drag orbits the camera (≈2.6M pixels change) via the primary-touch→mouse
   compatibility, with zero scene changes.
 - **Smoke suite:** `run-device-suite.py` L2+L3 `ALL PASS`, with screenshots.
+
+## Verification (real device: Xiaomi 13 Ultra, arm64-v8a, Adreno, Android 16)
+
+- **Headless sweep: 54 / 54 PASS** (arm64-v8a build, real Qualcomm Adreno
+  Vulkan driver). The ~17 scenes that fail on SwiftShader all pass here, which
+  confirms the diagnosis below.
+- **Fog/sheen (the canonical case):** `3d/hello` reports `fog_diff=274158
+  sheen_diff=16359` on Adreno (vs `0` on SwiftShader) — the buffer updates and
+  PBR lobe execution are correct on real hardware.
+- **Probes:** `ubo-probe`, `ssbo-probe`, `rt-sample-probe`, `ubo-offset-probe`
+  and `depth-sample-probe` all pass on Adreno.
+- **Capability gating:** `3d/gpu-driven` (compute culling + indirect draw),
+  `3d/instances` (bindless/instancing) and `3d/batch-lod-bvh` pass;
+  `3d/ray-shadow` reports `rt_supported=false` and skips cleanly (this Adreno
+  driver exposes no ray query) — gating works as intended.
+- **On-screen APK (L2/L3 suite):** L2 headless PASS. L3 (on-screen APK) is
+  **blocked by the device's HyperOS policy** (`INSTALL_FAILED_USER_RESTRICTED`,
+  i.e. the "Install via USB" developer toggle is off) — an environment
+  constraint, not a code failure. Enable 设置 → 开发者选项 → USB 安装
+  (Install via USB) to run L3; the swapchain path itself was verified on the
+  emulator.
 
 ## 3D pixel-diff failures: diagnosis
 
@@ -223,15 +248,25 @@ byte-for-byte (`fogColor`@240, `fogParams`@256), and the bound descriptor range
 
 Conclusion: the buffer updates reach the GPU and are readable; the failure is in
 how SwiftShader executes the complex PBR fragment shader (fog/sheen/iridescence
-lobes, IBL, the post passes), not in the tycho RHI. This is a SwiftShader
-driver/shader-compilation limitation, tracked as a follow-up; it does not affect
-real GPUs or desktop Lavapipe.
+lobes, IBL, the post passes), not in the tycho RHI. **Confirmed on real hardware**:
+the same scenes pass 54/54 on an Adreno GPU (see the real-device section above),
+so this is a SwiftShader driver/shader-compilation limitation only.
 
-One genuine RHI bug surfaced during the bisection and is fixed: offscreen command
-buffers all carried `gen = 0`, so the per-pipeline descriptor cache never reset
-slot 0's set cursor and descriptor pools/sets grew without bound across offscreen
-renders (a leak for offscreen-heavy callers such as `tycho_2d`). Offscreen
-commands now draw a unique generation from a device counter (`cmd_gen`).
+Two genuine bugs surfaced during the bisection and are fixed:
+
+1. **Descriptor-cache generation leak.** Offscreen command buffers all carried
+   `gen = 0`, so the per-pipeline descriptor cache never reset slot 0's set
+   cursor and descriptor pools/sets grew without bound across offscreen renders
+   (a leak for offscreen-heavy callers such as `tycho_2d`). Offscreen commands
+   now draw a unique generation from a device counter (`cmd_gen`).
+2. **Discarded depth when SSAO/TAA sample it.** The forward pass used
+   `store_op = DontCare` on the depth attachment unless a transmission batch was
+   present. SSAO and TAA read the depth buffer back as a sampled texture, so on a
+   driver that honours `DontCare` by discarding (Adreno/tilers) SSAO sampled an
+   empty buffer and reported `delta=0` (`3d/ssao` FAIL); Lavapipe happens to keep
+   the contents, masking it. The forward pass now stores depth whenever
+   transmission **or** SSAO **or** TAA is active. `3d/ssao` now passes on Adreno
+   (`darker≈152k delta≈5.7M`).
 
 > Emulator note: the API-36 image is x86_64. Running **arm64** binaries under
 > its ARM translation (berberis) is unreliable for complex scenes; for faithful

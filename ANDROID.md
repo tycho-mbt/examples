@@ -152,7 +152,11 @@ portrait screenshot.
 - **Pre-rotation.** When the surface's supported transforms lack identity and the
   current transform is 90°/270°, the swapchain swaps its extent and presents with
   that `preTransform`, so the compositor skips a rotation blit. The emulator
-  reports identity, so this path is exercised only on rotated real devices.
+  reports identity, so this path is exercised only on rotated real devices — and
+  now is: a landscape (`sensorLandscape`) run on the Xiaomi 13 Ultra creates a
+  2400x1080 swapchain and passes L2+L3 (`pixel_check=true`, touch, lifecycle) in
+  landscape, matching portrait. Getting there surfaced a real bug: present's
+  `VK_SUBOPTIMAL_KHR` was raised as a fatal error (see the fixes note below).
 - **x86_64 emulator.** `TYCHO_ANDROID_ABI=x86_64` builds for the API-36 emulator
   image (shipping artifacts remain arm64-v8a).
 
@@ -219,10 +223,13 @@ verified subset is listed by the device suite.
   `3d/instances` (bindless/instancing) and `3d/batch-lod-bvh` pass;
   `3d/ray-shadow` reports `rt_supported=false` and skips cleanly (this Adreno
   driver exposes no ray query) — gating works as intended.
-- **On-screen APK (L2/L3 suite):** L2 headless PASS; L3 on-screen **PASS** once
-  the device's HyperOS "Install via USB" toggle is on — the triangle renders
-  (`pixel_check=true`), a one-finger drag changes pixels, and HOME→resume
-  recreates the surface with the process alive.
+- **On-screen APK (L2/L3 suite):** L2 headless PASS; L3 on-screen **PASS** in
+  **both orientations** once the device's HyperOS "Install via USB" toggle is on
+  — in portrait (1080x2400) and in landscape (2400x1080, pre-rotated) the
+  triangle renders (`pixel_check=true`), a one-finger drag changes pixels, and
+  HOME→resume recreates the surface with the process alive. The device suite now
+  reads the live screencap size for its centre/touch probes so it works in
+  either rotation.
 - **`android/frog-ferry`:** the ported pond game renders live in landscape at
   2400x1080 on Adreno (touch rows the boat) and its headless run prints
   `[general/frog-ferry] OK`.

@@ -12,7 +12,11 @@ fn present_n(sc : @rhi.Swapchain, n : Int) -> FixedArray[Byte] raise @rhi.RhiErr
     let _ = i
     let _ = sc.poll_events()
     let cmd = sc.begin_frame_commands()
-    cmd.begin_swapchain_pass(sc, @rhi.LoadOp::Clear, @rhi.ClearColor::black())
+    cmd.begin_swapchain_pass(
+      sc,
+      @rhi.LoadOp::Clear,
+      @rhi.ClearColor::rgba(0.15, 0.55, 0.85, 1.0),
+    )
     cmd.end_swapchain_pass()
     sc.end_frame(cmd)
     px = sc.readback()

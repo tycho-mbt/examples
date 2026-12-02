@@ -238,4 +238,15 @@ fn probe_singletons(
       let _ = @dx12.com_release(dt1)
     }
   }
+
+  // 7. ID3D12DeviceStatistics (Windows SDK 10.0.26100.0+, optional)
+  @dx12.write_u64(out_ptr, 0, (0 : UInt64))
+  if @dx12.com_query_interface(raw_dev, @dx12.bytes_ptr(@dx12.iid_d3d12_device_statistics), out_ptr) == 0 {
+    let ds = @dx12.read_u64(out_ptr, 0)
+    if ds != (0 : UInt64) {
+      let _ = @dx12.dx_d3d12_device_statistics_get_state_object_statistics(ds, scratch)
+      probed.val = probed.val + 1
+      let _ = @dx12.com_release(ds)
+    }
+  }
 }

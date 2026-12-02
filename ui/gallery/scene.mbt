@@ -233,8 +233,21 @@ pub async fn run() -> Unit {
     let text_ok = text_ctrl.text.peek() == "Hello Tycho UI!"
 
     // Verify slider local-coordinate alignment: slider width=340 starts at x=34 -> center is x=204.
-    // Tapping/dragging at x=204 should set slider_val near 0.50 (within 0.05), then restore 0.68.
-    tester.tap((204.0 : Float), (364.0 : Float))
+    // Vertical position varies slightly with the platform UI font's line metrics (DejaVu vs Segoe UI),
+    // so scan the slider band along x=204 until the slider handles the tap.
+    let probe_ys : FixedArray[Float] = [
+      (364.0 : Float),
+      (376.0 : Float),
+      (388.0 : Float),
+      (400.0 : Float),
+      (352.0 : Float),
+    ]
+    for py in probe_ys {
+      tester.tap((204.0 : Float), py)
+      if (slider_val.peek() - (0.68 : Float)).abs() > (0.01 : Float) {
+        break
+      }
+    }
     let slider_center_ok = (slider_val.peek() - (0.5 : Float)).abs() < (0.05 : Float)
     slider_val.set((0.68 : Float))
     let _ = tester.pump_frame()

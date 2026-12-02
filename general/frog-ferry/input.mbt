@@ -230,9 +230,6 @@ pub fn Input::sample(self : Input) -> (Float, Float) {
   if !self.enabled {
     return ((0.0 : Float), (0.0 : Float))
   }
-  if self.touch_mode {
-    return self.sample_touch()
-  }
   let mut throttle = (0.0 : Float)
   let mut steer = (0.0 : Float)
   if self.up {
@@ -265,26 +262,62 @@ pub fn Input::sample(self : Input) -> (Float, Float) {
   ((0.0 : Float), (0.0 : Float))
 }
 
-fn Input::sample_touch(self : Input) -> (Float, Float) {
-  if !self.pointer_active {
-    return ((0.0 : Float), (0.0 : Float))
+///|
+/// Screen-space joystick direction `(nx, ny, magnitude)` while a touch drag is
+/// active: `nx` is right-positive, `ny` is down-positive, both in [-1, 1], and
+/// `magnitude` in [0, 1]. `None` when idle or inside the deadzone.
+///
+/// The caller turns this into a desired world heading: the diorama camera has a
+/// fixed yaw (looking down -Z), so screen-right is world +X and screen-up is
+/// world -Z.
+pub fn Input::touch_dir(self : Input) -> (Float, Float, Float)? {
+  if !self.touch_mode || !self.pointer_active {
+    return None
   }
   let dx = self.curr_x - self.origin_x
   let dy = self.curr_y - self.origin_y
   let dist = @tmath.sqrt(dx * dx + dy * dy)
   let dead = self.radius * (0.12 : Float)
   if dist < dead {
-    return ((0.0 : Float), (0.0 : Float))
+    return None
   }
   let nx = @tmath.clamp_f(dx / self.radius, -(1.0 : Float), (1.0 : Float))
   let ny = @tmath.clamp_f(dy / self.radius, -(1.0 : Float), (1.0 : Float))
-  // Drag up = forward; drag right = turn right (steer < 0 turns right).
-  let throttle = -ny
-  // Require some way on for full rudder authority: a stationary boat no longer
-  // pirouettes the instant a finger drifts sideways.
-  let authority = (0.4 : Float) + (0.6 : Float) * @tmath.abs_f(throttle)
-  let steer = -nx * authority * (0.9 : Float)
-  (throttle, steer)
+  let mag = @tmath.min_f((1.0 : Float), dist / self.radius)
+  Some((nx, ny, mag))
+}
+
+///|
+/// Direction-style touch drive: the stick points where the boat should go (in
+/// camera space, like a mobile MOBA — "push the way you want to row"), so the
+/// boat turns its bow toward the stick and then moves. `heading` is the boat's
+/// current heading (`forward = (-sin h, -cos h)`). Returns `(throttle, steer)`.
+pub fn Input::touch_drive(self : Input, heading : Float) -> (Float, Float) {
+  match self.touch_dir() {
+    None => ((0.0 : Float), (0.0 : Float))
+    Some((nx, ny, mag)) => {
+      // Screen direction (right = +X, down = +Z) -> desired world heading.
+      let target = @tmath.atan2(-nx, -ny)
+      let mut err = target - heading
+      while err > PI_F {
+        err = err - 2.0 * PI_F
+      }
+      while err < -PI_F {
+        err = err + 2.0 * PI_F
+      }
+      // Steer proportional to the heading error (full rudder past ~50°).
+      let steer = @tmath.clamp_f(err / (0.9 : Float), -(1.0 : Float), (1.0 : Float))
+      // Throttle follows alignment: little forward drive while facing away, and
+      // a gentle reverse for an about-face rather than a pirouette in place.
+      let align = @tmath.cos(err)
+      let throttle = mag * (if align >= (0.0 : Float) {
+        align
+      } else {
+        align * (0.45 : Float)
+      })
+      (throttle, steer)
+    }
+  }
 }
 
 ///|

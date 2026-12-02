@@ -595,7 +595,13 @@ pub async fn run() -> Unit {
         }
 
         let (throttle, steer) = if game.state == GameState::Playing {
-          input.sample()
+          if input.is_touch() {
+            // Direction-style: push toward where you want to go; the boat turns
+            // its bow there and rows (mobile-MOBA feel).
+            input.touch_drive(boat.heading)
+          } else {
+            input.sample()
+          }
         } else {
           ((0.0 : Float), (0.0 : Float))
         }

@@ -23,9 +23,14 @@ there is a single source of truth.
         the screen's short side, so deflection is resolution-independent and a
         fingertip jitter can never slam the rudder to full lock. A 12% deadzone
         ignores micro-moves.</li>
-    <li>Drag up = forward, down = reverse, left/right = turn. Rudder authority
-        scales with throttle, so a stationary boat no longer pirouettes on a
-        sideways drift.</li>
+    <li><b>Direction-style, like a mobile MOBA (王者荣耀).</b> The stick points
+        where the boat should go <i>on screen</i> (up = away, right = right); the
+        boat turns its bow toward that direction and rows, so the bow always
+        faces where it is going. This is stable because the diorama camera has a
+        fixed yaw (it follows position, not heading); the old "up = along the
+        bow, left/right = rudder" mapping felt inverted once the boat had turned.
+        Throttle scales with how well the bow is aligned, so an about-face turns
+        (with a gentle reverse) instead of circling.</li>
     <li><b>Tap</b> (press + release without dragging) starts a run / croaks.</li>
     <li>Two-finger pinch zooms (replaces the desktop wheel).</li>
     <li>An on-screen joystick ring + knob is drawn while you drag.</li>

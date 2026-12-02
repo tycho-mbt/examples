@@ -20,8 +20,9 @@ moon build --target native examples/general/frog-ferry/native
 `--window` the example runs headless and verifies itself.
 
 On Android (`TYCHO_ANDROID=1`) the controls switch to a normalised dynamic
-virtual joystick: drag to row/turn, tap to start or croak, pinch to zoom — see
-[`../../android/frog-ferry`](../../android/frog-ferry).
+virtual joystick with direction-style movement (push the stick toward where you
+want to go; the bow turns there and rows), tap to start/croak and pinch to zoom —
+see [`../../android/frog-ferry`](../../android/frog-ferry).
 
 The game logic is a `library` package (`general/frog-ferry`); `native/` and
 `android/` (plus the top-level `android/frog-ferry` example) are thin entries

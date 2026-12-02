@@ -237,7 +237,7 @@ pub fn wgsl_words(source : String) -> FixedArray[UInt32] {
 }
 
 ///|
-/// Pick SPIR-V or combined WGSL shader words and entry names for `dev`.
+/// Pick SPIR-V, DXIL, or combined WGSL shader words and entry names for `dev`.
 pub fn select_shaders(
   dev : @rhi.Device,
   spv_vert : FixedArray[UInt32],
@@ -245,18 +245,26 @@ pub fn select_shaders(
   wgsl_source : String,
   wgsl_vs? : String = "vs_main",
   wgsl_fs? : String = "fs_main",
+  dxil_vert? : FixedArray[UInt32] = [],
+  dxil_frag? : FixedArray[UInt32] = [],
 ) -> (FixedArray[UInt32], FixedArray[UInt32], String, String) {
   match dev.shader_language() {
     @rhi.ShaderLanguage::Wgsl => {
       let w = wgsl_words(wgsl_source)
       (w, w, wgsl_vs, wgsl_fs)
     }
+    @rhi.ShaderLanguage::Dxil =>
+      if dxil_vert.length() > 0 && dxil_frag.length() > 0 {
+        (dxil_vert, dxil_frag, "main", "main")
+      } else {
+        (spv_vert, spv_frag, "main", "main")
+      }
     _ => (spv_vert, spv_frag, "main", "main")
   }
 }
 
 ///|
-/// Pick SPIR-V or split-stage WGSL shader words and entry names for `dev`.
+/// Pick SPIR-V, DXIL, or split-stage WGSL shader words and entry names for `dev`.
 pub fn select_shaders_split(
   dev : @rhi.Device,
   spv_vert : FixedArray[UInt32],
@@ -265,10 +273,18 @@ pub fn select_shaders_split(
   wgsl_frag : String,
   wgsl_vs? : String = "main",
   wgsl_fs? : String = "main",
+  dxil_vert? : FixedArray[UInt32] = [],
+  dxil_frag? : FixedArray[UInt32] = [],
 ) -> (FixedArray[UInt32], FixedArray[UInt32], String, String) {
   match dev.shader_language() {
     @rhi.ShaderLanguage::Wgsl =>
       (wgsl_words(wgsl_vert), wgsl_words(wgsl_frag), wgsl_vs, wgsl_fs)
+    @rhi.ShaderLanguage::Dxil =>
+      if dxil_vert.length() > 0 && dxil_frag.length() > 0 {
+        (dxil_vert, dxil_frag, "main", "main")
+      } else {
+        (spv_vert, spv_frag, "main", "main")
+      }
     _ => (spv_vert, spv_frag, "main", "main")
   }
 }

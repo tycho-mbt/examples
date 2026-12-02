@@ -16,6 +16,7 @@ pub async fn run() -> Unit {
     let dev = @exwin_rhi.open_device(opts, headless=Some(true))
     let comp_words = match dev.shader_language() {
       @rhi.ShaderLanguage::Wgsl => @exwin_rhi.wgsl_words(wgsl_comp)
+      @rhi.ShaderLanguage::Dxil => dxil_comp
       _ => spv_comp
     }
     let pipe = dev.create_compute_pipeline(comp_words, 0, 1, 0, 0, 0)

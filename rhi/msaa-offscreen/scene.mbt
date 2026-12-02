@@ -16,7 +16,7 @@ pub async fn run() -> Unit {
   try {
     let dev = @exwin_rhi.open_device(opts)
     let (vert, frag, vs_entry, fs_entry) = @exwin_rhi.select_shaders(
-      dev, spv_vert, spv_frag, wgsl_source,
+      dev, spv_vert, spv_frag, wgsl_source, dxil_vert~, dxil_frag~,
     )
     let msaa_tex = dev.create_render_target(
       VERIFY_WIDTH,

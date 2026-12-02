@@ -181,11 +181,13 @@ modes requires a clean `_build/native` (the C glue differs), like an ABI switch.
 ## Scope
 
 Adapted: every example with `scene.mbt` + `native/` (54 scenes, incl.
-`ui/touch-controls`). Excluded: desktop-only low-level suites (`dx12/*`,
-`vulkan/*`, `window/*`, `shape-dump`). Scenes that require mobile-unavailable
-features (mesh shaders, ray query, bindless, indirect-count) gate on
-`DeviceCapabilities` and report `SKIP`/`FAIL` rather than crashing; the verified
-subset is listed by the device suite.
+`ui/touch-controls`), plus `android/frog-ferry` — the `general/frog-ferry` pond
+game, refactored into a `library` with a thin Android entry that runs it
+landscape at the device resolution. Excluded: desktop-only low-level suites
+(`dx12/*`, `vulkan/*`, `window/*`, `shape-dump`). Scenes that require
+mobile-unavailable features (mesh shaders, ray query, bindless, indirect-count)
+gate on `DeviceCapabilities` and report `SKIP`/`FAIL` rather than crashing; the
+verified subset is listed by the device suite.
 
 ## Verification (API-36 emulator, SwiftShader Vulkan 1.3)
 
@@ -217,12 +219,21 @@ subset is listed by the device suite.
   `3d/instances` (bindless/instancing) and `3d/batch-lod-bvh` pass;
   `3d/ray-shadow` reports `rt_supported=false` and skips cleanly (this Adreno
   driver exposes no ray query) — gating works as intended.
-- **On-screen APK (L2/L3 suite):** L2 headless PASS. L3 (on-screen APK) is
-  **blocked by the device's HyperOS policy** (`INSTALL_FAILED_USER_RESTRICTED`,
-  i.e. the "Install via USB" developer toggle is off) — an environment
-  constraint, not a code failure. Enable 设置 → 开发者选项 → USB 安装
-  (Install via USB) to run L3; the swapchain path itself was verified on the
-  emulator.
+- **On-screen APK (L2/L3 suite):** L2 headless PASS; L3 on-screen **PASS** once
+  the device's HyperOS "Install via USB" toggle is on — the triangle renders
+  (`pixel_check=true`), a one-finger drag changes pixels, and HOME→resume
+  recreates the surface with the process alive.
+- **`android/frog-ferry`:** the ported pond game renders live in landscape at
+  2400x1080 on Adreno (touch rows the boat) and its headless run prints
+  `[general/frog-ferry] OK`.
+- **Two more real-device bugs fixed while porting it:** (1) `vkQueuePresentKHR`
+  returning `VK_SUBOPTIMAL_KHR`/`VK_ERROR_OUT_OF_DATE_KHR` was surfaced as a
+  fatal `RhiError` through `swapchain_end_frame` — those are status codes, now
+  normalized to success while `needs_recreate` schedules a rebuild; a landscape
+  game otherwise aborted on its first present. (2) Linux desktop `@plat.wait_frame`
+  had no `tycho_win_wait_frame` symbol (only Android/non-Linux-Unix defined it),
+  so any Linux `--window` example using the async frame loop failed to link;
+  `window_stub.c` now provides a desktop no-op.
 
 ## 3D pixel-diff failures: diagnosis
 

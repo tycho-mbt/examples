@@ -1,4 +1,4 @@
-pkgtype(kind: "executable")
+pkgtype(kind: "library")
 
 import {
   "moonbitlang/core/env" @env,
@@ -13,11 +13,6 @@ import {
   "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
   "laplaceliu/tycho_examples/fonts" @fonts,
 }
-
-options(overrides: [
-  "laplaceliu/tycho/rhi/backend/native",
-  "laplaceliu/tycho/plat/backend/native",
-])
 
 // Native-only host: its dependency graph cannot be built for the browser.
 supported_targets = "native"

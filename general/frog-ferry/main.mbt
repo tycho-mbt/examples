@@ -294,7 +294,9 @@ fn verify_gameplay(
 }
 
 ///|
-fn main {
+/// Cross-target entry: headless verify by default, interactive `--window`
+/// (or the Android bridge, which sets `TYCHO_WINDOW=1`) otherwise.
+pub async fn run() -> Unit {
   try {
     let opts = @exwin.Options::parse("general/frog-ferry")
     let show_window = opts.window
@@ -552,7 +554,7 @@ fn main {
       input.enabled = true
       camera.snap_to(scene, boat.position())
       while true {
-        let (events, stop) = @exwin_rhi.poll(sc)
+        let (events, stop) = @exwin_rhi.poll_async(sc)
         if stop {
           break
         }

@@ -12,12 +12,17 @@ boat physics (`src/scene/Boat`), frog stack (`src/game/FrogStack`), frog manager
 ## Play
 
 ```bash
-moon build --target native examples/general/frog-ferry
-./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/frog-ferry --window
+moon build --target native examples/general/frog-ferry/native
+./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/native/native.exe --window
 ```
 
 `WASD` / arrow keys row, `Space` croaks a ripple, the wheel zooms. Without
 `--window` the example runs headless and verifies itself.
+
+The game logic is a `library` package (`general/frog-ferry`); `native/` and
+`android/` (plus the top-level `android/frog-ferry` example) are thin entries
+that call `run()`. On Android it renders landscape at the device resolution —
+see [`../../android/frog-ferry`](../../android/frog-ferry).
 
 ## Gameplay video
 
@@ -61,10 +66,10 @@ the default 900 frames = 15 s at 60 fps). The frames are encoded outside the
 example, so no video codec is linked into it:
 
 ```bash
-moon build --target native examples/general/frog-ferry
+moon build --target native examples/general/frog-ferry/native
 rm -rf /tmp/frog-ferry-frames && mkdir -p /tmp/frog-ferry-frames
 FROG_FERRY_RECORD=/tmp/frog-ferry-frames FROG_FERRY_RECORD_FRAMES=1800 \
-  ./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/frog-ferry
+  ./_build/native/debug/build/laplaceliu/tycho_examples/general/frog-ferry/native/native.exe
 ffmpeg -framerate 60 -i /tmp/frog-ferry-frames/frame_%04d.png \
   -vf fps=30 -c:v libx264 -pix_fmt yuv420p -crf 30 -preset slow -movflags +faststart \
   examples/general/frog-ferry/frog-ferry.mp4

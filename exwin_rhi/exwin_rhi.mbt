@@ -84,10 +84,14 @@ pub async fn open_device(
 
 ///|
 /// Read back a rendered texture across native (synchronous) and browser JS
-/// (two-phase async `mapAsync`).
+/// (two-phase async `mapAsync`). The default budget is generous because the
+/// first draw of a freshly created pipeline on a software WebGPU renderer
+/// (SwiftShader / lavapipe) pays a one-off shader compilation that can take
+/// tens of seconds; the readback copy queues behind that work. Real GPUs
+/// resolve in milliseconds, so the larger ceiling costs nothing there.
 pub async fn read_texture(
   tex : @rhi.Texture,
-  budget_ms? : Int = 15000,
+  budget_ms? : Int = 60000,
 ) -> FixedArray[Byte] raise {
   match @app.read_texture(tex, budget_ms~) {
     Some(px) => px
@@ -100,7 +104,7 @@ pub async fn read_texture(
 /// when the backend cannot read back a texture.
 pub async fn try_read_texture(
   tex : @rhi.Texture,
-  budget_ms? : Int = 15000,
+  budget_ms? : Int = 60000,
 ) -> FixedArray[Byte] {
   try {
     match @app.read_texture(tex, budget_ms~) {

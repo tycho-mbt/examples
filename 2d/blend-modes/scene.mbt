@@ -216,7 +216,13 @@ pub async fn run() -> Unit {
     let rt = dev.create_render_target(BM_W, BM_H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dl = build_grid_scene(bg)
     renderer.render_offscreen(rt, dl, clear_color=bg)
-    let px = @exwin_rhi.read_texture(rt)
+    // The grid exercises 17 hardware blend pipeline variants plus the
+    // advanced-blend pass in a single frame. On a software WebGPU renderer
+    // (SwiftShader) each variant pays a one-off shader compilation on first
+    // draw, so the frame can take ~2 minutes; the readback copy queues behind
+    // it. Real GPUs compile in milliseconds. Give this heaviest 2D scene a
+    // generous ceiling (the DAG readbacks below use the default).
+    let px = @exwin_rhi.read_texture(rt, budget_ms=180000)
     opts.capture(BM_W, BM_H, px)
 
     // Every cell centre must match the CPU reference model. 8-bit rounding

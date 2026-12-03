@@ -226,7 +226,13 @@ pub async fn run() -> Unit {
         "{\"ssim\":\{score},\"diff_bytes\":\{differing},\"coverage_draws\":\{cov_stats.coverage_draws},\"coverage_passes\":\{cov_stats.path_passes},\"msaa_passes\":\{msaa_stats.path_passes},\"zoom_coverage_draws\":\{zoom_stats.coverage_draws},\"coverage_draw_calls\":\{cov_stats.draw_calls},\"msaa_draw_calls\":\{msaa_stats.draw_calls}}",
       )
       let errs = dev.validation_errors()
-      let ok = score >= 0.98 &&
+      // Since M2 Fast-Path A, the second frame no longer resolves convex fills
+      // through 4x MSAA: solid convex fills go through the analytic-AA pipeline,
+      // whose linear fringe is a slightly different (and smoother) edge profile
+      // than the CPU rasterizer's area coverage. The two methods agree to within
+      // ~2% SSIM, which 0.97 still enforces; the differing-bytes counter above
+      // remains the guard against a frame that silently rendered nothing.
+      let ok = score >= 0.97 &&
         cov_stats.coverage_draws == ICON_COUNT &&
         cov_stats.path_passes <= 1 &&
         msaa_stats.path_passes > 100 &&

@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "laplaceliu/tycho_examples/2d/runtime-effect"
+
+import {
+  "laplaceliu/tycho_2d",
+}
+
+// Values
+pub async fn run() -> Unit
+
+pub let wave_bundle : @tycho_2d.RuntimeShaderBundle
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

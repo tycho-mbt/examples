@@ -1,12 +1,18 @@
 // 2d/shaders-gallery — M4 shader-model acceptance example.
 //
-// Seven disjoint panels exercise every new Shader2D kind end to end, each
+// Ten disjoint panels exercise every new Shader2D kind end to end, each
 // verified against a CPU reference computed with the same math:
 //
 //   row 1: two-point conical (radial / focal degenerate cases), procedural
 //          Perlin noise, BlendShader (gradient x solid, Multiply);
 //   row 2: LocalMatrix-wrapped linear gradient, nearest-neighbour image
-//          sampling, bilinear-vs-bicubic image sampling comparison.
+//          sampling, bilinear-vs-bicubic image sampling comparison;
+//   row 3: strip conical (equal radii), turbulence noise, nested
+//          BlendShader composition, and a 50-texture bindless batch grid.
+//
+// A separate headless probe draws 50 distinct mipmapped textures plus
+// interleaved solid quads and asserts the bindless path folds them into a
+// single instanced draw call (M4 design doc 6.2).
 //
 // Headless pixel assertions + --screenshot <path> + --window preview.
 
@@ -14,7 +20,7 @@
 const SG_W : Int = 800
 
 ///|
-const SG_H : Int = 420
+const SG_H : Int = 620
 
 ///|
 /// Panel origins (180x180 each).
@@ -102,11 +108,6 @@ fn sg_test_image() -> @t2d.Image2D {
 }
 
 ///|
-fn sg_lerp(a : Float, b : Float, t : Float) -> Float {
-  a * ((1.0 : Float) - t) + b * t
-}
-
-///|
 fn sg_conical_paint(c0 : @t2d.Point, r0 : Float, c1 : @t2d.Point, r1 : Float) -> @t2d.Paint {
   @t2d.Paint::new(
     shader=@t2d.Shader2D::two_point_conical(
@@ -138,15 +139,65 @@ fn sg_conical_expected(
 }
 
 ///|
-/// CPU reference for the M4 PerlinNoise shader (RGB = noise channels 0..2
+/// CPU reference for the M4 noise shaders (RGB = noise channels 0..2
 /// modulated by white, alpha = 1).
-fn sg_perlin_expected(x : Float, y : Float) -> (Int, Int, Int) {
+fn sg_noise_expected(kind : @t2d.NoiseKind, x : Float, y : Float) -> (Int, Int, Int) {
   let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
   (
-    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 0)),
-    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 1)),
-    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 2)),
+    f(@t2d.perlin_noise_cpu(kind, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 0)),
+    f(@t2d.perlin_noise_cpu(kind, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 1)),
+    f(@t2d.perlin_noise_cpu(kind, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 2)),
   )
+}
+
+///|
+/// Nested-blend panel operands: inner Multiply(gradient, solid_a), outer
+/// Screen(inner, solid_b).
+let sg_nested_a : @t2d.Color = @t2d.Color::rgb(0.90, 0.60, 0.20)
+
+///|
+let sg_nested_b : @t2d.Color = @t2d.Color::rgb(0.15, 0.25, 0.55)
+
+///|
+/// CPU reference for the nested blend at panel-local (x, y): fold the
+/// diagonal ramp, apply the inner blend, then the outer one.
+fn sg_nested_expected(x : Float, y : Float) -> (Int, Int, Int) {
+  let t = (x + y) / (360.0 : Float)
+  let inner = @t2d.blend_straight(@t2d.BlendMode2D::Multiply, sg_nested_a, sg_ramp(t))
+  let outer = @t2d.blend_straight(@t2d.BlendMode2D::Screen, sg_nested_b, inner)
+  let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
+  (f(outer.r), f(outer.g), f(outer.b))
+}
+
+///|
+/// The 50 distinct solid colours of the bindless batch grid.
+fn sg_batch_colors() -> Array[(Int, Int, Int)] {
+  let out : Array[(Int, Int, Int)] = []
+  for i = 0; i < 50; i = i + 1 {
+    out.push(((i * 53 + 30) % 256, (i * 97 + 70) % 256, (i * 151 + 110) % 256))
+  }
+  out
+}
+
+///|
+/// 50 distinct 64x64 images: large enough to be promoted to dedicated
+/// mipmapped bindless textures when sampled with a mip-aware filter.
+fn sg_batch_images() -> Array[@t2d.Image2D] {
+  let colors = sg_batch_colors()
+  let out : Array[@t2d.Image2D] = []
+  for i = 0; i < 50; i = i + 1 {
+    let (r, g, b) = colors[i]
+    let bytes = Bytes::makei(64 * 64 * 4, fn(j) {
+      match j % 4 {
+        0 => r.to_byte()
+        1 => g.to_byte()
+        2 => b.to_byte()
+        _ => (255 : Byte)
+      }
+    })
+    out.push(@t2d.Image2D::from_bytes(64, 64, bytes))
+  }
+  out
 }
 
 ///|
@@ -178,12 +229,13 @@ fn sg_local_matrix_expected(
 }
 
 ///|
-fn build_gallery(bg : @t2d.Color) -> @t2d.DisplayList {
+fn build_gallery(bg : @t2d.Color, batch_imgs : Array[@t2d.Image2D]) -> @t2d.DisplayList {
   let c = @t2d.Canvas::new()
   c.clear(bg)
   let (x0, x1, x2, x3) = sg_panel
   let y0 = (20.0 : Float)
   let y1 = (220.0 : Float)
+  let y2 = (420.0 : Float)
   // 1. Conical, radial case (coincident centers).
   c.draw_rect(
     sg_rect(x0, y0),
@@ -290,7 +342,148 @@ fn build_gallery(bg : @t2d.Color) -> @t2d.DisplayList {
       ),
     ),
   )
+  // 8. Conical, strip case (equal radii, offset centers).
+  c.draw_rect(
+    sg_rect(x0, y2),
+    sg_conical_paint(
+      @t2d.Point::new(x0 + (50.0 : Float), y2 + (90.0 : Float)),
+      (40.0 : Float),
+      @t2d.Point::new(x0 + (130.0 : Float), y2 + (90.0 : Float)),
+      (40.0 : Float),
+    ),
+  )
+  // 9. Turbulence noise (absolute-value octaves).
+  c.draw_rect(
+    sg_rect(x1, y2),
+    @t2d.Paint::new(
+      color=@t2d.Color::white(),
+      shader=@t2d.Shader2D::PerlinNoise(@t2d.NoiseKind::Turbulence, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float)),
+    ),
+  )
+  // 10. Nested BlendShader: Screen(Multiply(diagonal gradient, a), b).
+  let nested_grad = @t2d.Shader2D::LinearGradient(
+    @t2d.Point::new(x2, y2),
+    @t2d.Point::new(x2 + (180.0 : Float), y2 + (180.0 : Float)),
+    sg_stops(),
+    @t2d.TileMode::Clamp,
+  )
+  let inner_blend = @t2d.Shader2D::blend(
+    @t2d.BlendMode2D::Multiply,
+    nested_grad,
+    @t2d.Shader2D::Solid(sg_nested_a),
+  )
+  c.draw_rect(
+    sg_rect(x2, y2),
+    @t2d.Paint::new(
+      shader=@t2d.Shader2D::blend(
+        @t2d.BlendMode2D::Screen,
+        inner_blend,
+        @t2d.Shader2D::Solid(sg_nested_b),
+      ),
+    ),
+  )
+  // 11. Bindless batch grid: 50 distinct mipmapped textures in one panel
+  //     (10 x 5 quads of 17px at an 18px pitch). The headless probe below
+  //     re-draws the same images and asserts a single instanced draw call.
+  for i = 0; i < 50; i = i + 1 {
+    let gx = x3 + Float::from_int((i % 10) * 18)
+    let gy = y2 + (45.0 : Float) + Float::from_int((i / 10) * 18)
+    c.draw_rect(
+      @t2d.Rect::new(gx, gy, (17.0 : Float), (17.0 : Float)),
+      @t2d.Paint::new(
+        shader=@t2d.Shader2D::ImagePattern(
+          batch_imgs[i],
+          @t2d.Matrix3::concat(
+            @t2d.Matrix3::translate(gx, gy),
+            @t2d.Matrix3::scale((17.0 : Float) / (64.0 : Float), (17.0 : Float) / (64.0 : Float)),
+          ),
+          @t2d.SamplingOptions::Linear(@t2d.MipmapMode::Linear),
+          @t2d.TileMode::Clamp,
+          @t2d.TileMode::Clamp,
+        ),
+      ),
+    )
+  }
   c.finish()
+}
+
+///|
+/// M4 design doc 6.2: on a bindless backend, 50 distinct dedicated textures
+/// mixed with solid quads must batch into a single instanced draw call.
+/// Renders a private 240x120 target (10 x 5 grid of 20px textured quads at a
+/// 24px pitch, a 2px solid strip between columns) and verifies both the
+/// per-quad texel routing and the draw count. Returns (ok, diagnostics).
+async fn sg_batch_probe(
+  renderer : @t2d.Renderer2D,
+  dev : @rhi.Device,
+  imgs : Array[@t2d.Image2D],
+) -> (Bool, String) raise Error {
+  let c = @t2d.Canvas::new()
+  for i = 0; i < 50; i = i + 1 {
+    let gx = Float::from_int((i % 10) * 24)
+    let gy = Float::from_int((i / 10) * 24)
+    c.draw_rect(
+      @t2d.Rect::new(gx, gy, (20.0 : Float), (20.0 : Float)),
+      @t2d.Paint::new(
+        shader=@t2d.Shader2D::ImagePattern(
+          imgs[i],
+          @t2d.Matrix3::concat(
+            @t2d.Matrix3::translate(gx, gy),
+            @t2d.Matrix3::scale((20.0 : Float) / (64.0 : Float), (20.0 : Float) / (64.0 : Float)),
+          ),
+          @t2d.SamplingOptions::Linear(@t2d.MipmapMode::Linear),
+          @t2d.TileMode::Clamp,
+          @t2d.TileMode::Clamp,
+        ),
+      ),
+    )
+    // Interleaved solid strip: mixed content must stay in the same batch.
+    c.draw_rect(
+      @t2d.Rect::new(gx + (21.0 : Float), gy, (2.0 : Float), (20.0 : Float)),
+      @t2d.Paint::new(color=@t2d.Color::from_rgba8(200, 200, 210)),
+    )
+  }
+  let rt = dev.create_render_target(240, 120, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+  renderer.render_offscreen(rt, c.finish(), clear_color=@t2d.Color::from_rgba8(14, 16, 22))
+  let px = @exwin_rhi.read_texture(rt)
+  let colors = sg_batch_colors()
+  let mut ok = true
+  let mut bad = ""
+  for i = 0; i < 50; i = i + 1 {
+    let sx = (i % 10) * 24 + 10
+    let sy = (i / 10) * 24 + 10
+    let o = (sy * 240 + sx) * 4
+    let (r, g, b) = colors[i]
+    let dr = px[o].to_int() - r
+    let dg = px[o + 1].to_int() - g
+    let db = px[o + 2].to_int() - b
+    let close = fn(d : Int) -> Bool { (if d >= 0 { d } else { -d }) <= 8 }
+    if !(close(dr) && close(dg) && close(db)) {
+      ok = false
+      if bad == "" {
+        bad = "quad\{i} got (\{px[o]}, \{px[o + 1]}, \{px[o + 2]}) want (\{r}, \{g}, \{b})"
+      }
+    }
+  }
+  let st = renderer.stats()
+  let bindless = dev.capabilities().supports_bindless
+  let dedicated = renderer.dedicated_image_count()
+  if bindless {
+    if dedicated != 50 {
+      ok = false
+      if bad == "" {
+        bad = "expected 50 dedicated textures, got \{dedicated}"
+      }
+    }
+    if st.draw_calls != 1 {
+      ok = false
+      if bad == "" {
+        bad = "bindless batch split into \{st.draw_calls} draws (want 1)"
+      }
+    }
+  }
+  rt.destroy()
+  (ok, "bindless=\{bindless} dedicated=\{dedicated} draws=\{st.draw_calls} \{bad}")
 }
 
 ///|
@@ -302,7 +495,8 @@ pub async fn run() -> Unit {
     let bg = @t2d.Color::from_rgba8(14, 16, 22)
     let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(SG_W, SG_H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let dl = build_gallery(bg)
+    let batch_imgs = sg_batch_images()
+    let dl = build_gallery(bg, batch_imgs)
     renderer.render_offscreen(rt, dl, clear_color=bg)
     let px = @exwin_rhi.read_texture(rt)
     opts.capture(SG_W, SG_H, px)
@@ -310,6 +504,7 @@ pub async fn run() -> Unit {
     let (x0, x1, x2, x3) = sg_panel
     let y0 = (20.0 : Float)
     let y1 = (220.0 : Float)
+    let y2 = (420.0 : Float)
     let mut ok = true
     let mut first_bad = ""
     let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
@@ -317,8 +512,9 @@ pub async fn run() -> Unit {
     for case in [
       (x0, y0, x0 + (90.0 : Float), y0 + (90.0 : Float), (10.0 : Float), x0 + (90.0 : Float), y0 + (90.0 : Float), (80.0 : Float), "conical-radial"),
       (x1, y0, x1 + (80.0 : Float), y0 + (90.0 : Float), (5.0 : Float), x1 + (100.0 : Float), y0 + (90.0 : Float), (80.0 : Float), "conical-focal"),
+      (x0, y2, x0 + (50.0 : Float), y2 + (90.0 : Float), (40.0 : Float), x0 + (130.0 : Float), y2 + (90.0 : Float), (40.0 : Float), "conical-strip"),
     ] {
-      let (px0, py0, c0x, c0y, r0, c1x, c1y, r1, name) = case
+      let (_px0, _py0, c0x, c0y, r0, c1x, c1y, r1, name) = case
       for probe in [
         (c0x, c0y - r0),
         (c0x + (r0 + (r1 - r0)) * (0.5 : Float), c0y),
@@ -348,11 +544,37 @@ pub async fn run() -> Unit {
       let sx = (x2 + probe.0).to_int()
       let sy = (y0 + probe.1).to_int()
       let got = sg_px(px, sx, sy)
-      let want = sg_perlin_expected(Float::from_int(sx) + (0.5 : Float), Float::from_int(sy) + (0.5 : Float))
+      let want = sg_noise_expected(@t2d.NoiseKind::FractalNoise, Float::from_int(sx) + (0.5 : Float), Float::from_int(sy) + (0.5 : Float))
       if !(sg_close(got.0, want.0, 10) && sg_close(got.1, want.1, 10) && sg_close(got.2, want.2, 10)) {
         ok = false
         if first_bad == "" {
           first_bad = "perlin at (\{sx}, \{sy}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 9. Turbulence panel: same probes, absolute-value octave sum.
+    for probe in [((60.0 : Float), (80.0 : Float)), ((100.0 : Float), (40.0 : Float)), ((140.0 : Float), (120.0 : Float)), ((40.0 : Float), (150.0 : Float))] {
+      let sx = (x1 + probe.0).to_int()
+      let sy = (y2 + probe.1).to_int()
+      let got = sg_px(px, sx, sy)
+      let want = sg_noise_expected(@t2d.NoiseKind::Turbulence, Float::from_int(sx) + (0.5 : Float), Float::from_int(sy) + (0.5 : Float))
+      if !(sg_close(got.0, want.0, 10) && sg_close(got.1, want.1, 10) && sg_close(got.2, want.2, 10)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "turbulence at (\{sx}, \{sy}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 10. Nested blend panel: three probes against the two-level CPU fold.
+    for probe in [((30.0 : Float), (90.0 : Float)), ((90.0 : Float), (90.0 : Float)), ((150.0 : Float), (90.0 : Float))] {
+      let sx = (x2 + probe.0).to_int()
+      let sy = (y2 + probe.1).to_int()
+      let got = sg_px(px, sx, sy)
+      let want = sg_nested_expected(probe.0, probe.1)
+      if !(sg_close(got.0, want.0, 12) && sg_close(got.1, want.1, 12) && sg_close(got.2, want.2, 12)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "nested-blend at (\{sx}, \{sy}) got \{got} want \{want}"
         }
       }
     }
@@ -449,12 +671,20 @@ pub async fn run() -> Unit {
         first_bad = "bicubic panel is identical to bilinear — 4-tap path inactive"
       }
     }
+    // 11. Bindless 50-texture single-draw gate (design doc 6.2).
+    let (batch_ok, batch_info) = sg_batch_probe(renderer, dev, batch_imgs)
+    if batch_ok == false {
+      ok = false
+      if first_bad == "" {
+        first_bad = "batch probe: \{batch_info}"
+      }
+    }
 
     let errs = dev.validation_errors()
     rt.destroy()
     if ok && errs == 0 {
       println(
-        "[2d/shaders-gallery] OK — conical (radial+focal), perlin, blend shader, local matrix, nearest & bicubic sampling match the CPU references, 0 validation errors",
+        "[2d/shaders-gallery] OK — conical (radial+focal+strip), perlin & turbulence, nested blend shader, local matrix, nearest & bicubic sampling match the CPU references; \{batch_info}, 0 validation errors",
       )
     } else {
       println("[2d/shaders-gallery] FAIL — ok=\{ok} first_bad=\{first_bad} errs=\{errs}")

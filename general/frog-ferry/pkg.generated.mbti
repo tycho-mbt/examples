@@ -47,7 +47,7 @@ pub fn build_floor_albedo(Theme, Int32) -> Bytes
 
 pub fn build_floor_mesh(Int32) -> @tycho_geometry.MeshData
 
-pub fn build_hud(Game, Theme, Float, Float) -> @tycho_2d.DisplayList
+pub fn build_hud(Game, Theme, Float, Float, input? : Input?) -> @tycho_2d.DisplayList
 
 pub fn build_hull_shell(Float, Bool) -> @tycho_geometry.MeshData
 
@@ -96,6 +96,8 @@ pub fn record_dir() -> String
 pub fn record_frames() -> Int32
 
 pub fn record_sequence(String, Int32, @rhi.Device, @tycho_3d.Renderer3D, @tycho_2d.Renderer2D, @tycho_3d.Scene, Theme, Game, Boat, PondData, Ripples, PadField, Wildlife, CameraRig, @tycho_3d.CustomShader, @tycho_3d.CustomShader, Int32, Int32) -> Unit raise
+
+pub async fn run() -> Unit
 
 pub fn sample_floor_height(Float, Float) -> Float
 
@@ -448,13 +450,27 @@ pub struct Input {
   mut curr_x : Float
   mut curr_y : Float
   mut wheel : Float
+  mut touch_mode : Bool
+  mut radius : Float
+  mut primary_id : Int32
+  mut secondary_id : Int32
+  mut moved : Bool
+  mut sec_x : Float
+  mut sec_y : Float
+  mut pinch_dist : Float
 }
 pub fn Input::clear(Self) -> Unit
+pub fn Input::enable_touch(Self) -> Unit
 pub fn Input::handle(Self, @plat.Event) -> Unit
+pub fn Input::is_touch(Self) -> Bool
+pub fn Input::joystick(Self) -> (Float, Float, Float, Float, Float)?
 pub fn Input::new() -> Self
 pub fn Input::sample(Self) -> (Float, Float)
+pub fn Input::set_viewport(Self, Int32, Int32) -> Unit
 pub fn Input::take_croak(Self) -> Bool
 pub fn Input::take_wheel(Self) -> Float
+pub fn Input::touch_dir(Self) -> (Float, Float, Float)?
+pub fn Input::touch_drive(Self, Float) -> (Float, Float)
 
 pub struct LilyPad {
   id : Int32

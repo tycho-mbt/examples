@@ -204,7 +204,7 @@ fn build_scene(
   let pat_shader = @t2d.Shader2D::ImagePattern(
     badge,
     @t2d.Matrix3::scale((0.6 : Float), (0.6 : Float)),
-    @rhi.Filter::Linear,
+    @t2d.SamplingOptions::linear(),
     @t2d.TileMode::Repeat,
     @t2d.TileMode::Repeat,
   )

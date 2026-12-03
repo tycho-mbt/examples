@@ -1,0 +1,16 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "laplaceliu/tycho_examples/2d/pathops-torture"
+
+// Values
+pub async fn run() -> Unit
+
+// Errors
+
+// Types and methods
+type OpCase
+
+type OpStats
+
+// Type aliases
+
+// Traits

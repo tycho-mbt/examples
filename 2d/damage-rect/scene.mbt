@@ -113,6 +113,9 @@ pub async fn run() -> Unit {
     renderer.render_offscreen(rt, dmg_dl, clear_color=bg, damage=dmg_rect)
     let dmg_px = @exwin_rhi.read_texture(rt)
     let dmg_stats = renderer.stats()
+    // Capture the frame the damage assertions run on: the pristine grid with
+    // exactly one repainted tile.
+    opts.capture(W, H, dmg_px)
 
     let (hx, hy) = tile_center(hit_col, hit_row)
     let damaged_tile_ok = near_rgb(dmg_px, hx, hy, 255, 255, 255)
@@ -182,7 +185,6 @@ pub async fn run() -> Unit {
       }
     }
 
-    opts.capture(W, H, span_px)
     let errs = dev.validation_errors()
     println(
       "{\"damaged_tile\":\{damaged_tile_ok},\"untouched\":\{untouched},\"pruned\":\{pruned},\"pass\":\{pass_ok},\"miss\":\{miss_ok},\"span\":\{span_ok},\"span_rest\":\{span_rest},\"full_prims\":\{base_stats.prims},\"damage_prims\":\{dmg_stats.prims},\"entities\":\{dmg_stats.entities},\"errors\":\{errs}}",

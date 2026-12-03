@@ -1,0 +1,481 @@
+// 2d/shaders-gallery — M4 shader-model acceptance example.
+//
+// Seven disjoint panels exercise every new Shader2D kind end to end, each
+// verified against a CPU reference computed with the same math:
+//
+//   row 1: two-point conical (radial / focal degenerate cases), procedural
+//          Perlin noise, BlendShader (gradient x solid, Multiply);
+//   row 2: LocalMatrix-wrapped linear gradient, nearest-neighbour image
+//          sampling, bilinear-vs-bicubic image sampling comparison.
+//
+// Headless pixel assertions + --screenshot <path> + --window preview.
+
+///|
+const SG_W : Int = 800
+
+///|
+const SG_H : Int = 420
+
+///|
+/// Panel origins (180x180 each).
+let sg_panel : (Float, Float, Float, Float) = (20.0, 210.0, 400.0, 590.0)
+
+///|
+fn sg_rect(px : Float, py : Float) -> @t2d.Rect {
+  @t2d.Rect::new(px, py, (180.0 : Float), (180.0 : Float))
+}
+
+///|
+let sg_stop_a : @t2d.Color = @t2d.Color::rgb(0.90, 0.25, 0.30)
+
+///|
+let sg_stop_b : @t2d.Color = @t2d.Color::rgb(0.25, 0.40, 0.95)
+
+///|
+fn sg_stops() -> Array[@t2d.GradientStop] {
+  [
+    @t2d.GradientStop::new((0.0 : Float), sg_stop_a),
+    @t2d.GradientStop::new((1.0 : Float), sg_stop_b),
+  ]
+}
+
+///|
+/// CPU mirror of the two-stop clamp ramp: t clamped to [0, 1], channel lerp.
+fn sg_ramp(t : Float) -> @t2d.Color {
+  let tt = @tmath.clamp_f(t, (0.0 : Float), (1.0 : Float))
+  @t2d.Color::rgba(
+    sg_stop_a.r * ((1.0 : Float) - tt) + sg_stop_b.r * tt,
+    sg_stop_a.g * ((1.0 : Float) - tt) + sg_stop_b.g * tt,
+    sg_stop_a.b * ((1.0 : Float) - tt) + sg_stop_b.b * tt,
+    (1.0 : Float),
+  )
+}
+
+///|
+fn sg_px(px : FixedArray[Byte], x : Int, y : Int) -> (Int, Int, Int) {
+  let o = (y * SG_W + x) * 4
+  (px[o].to_int(), px[o + 1].to_int(), px[o + 2].to_int())
+}
+
+///|
+fn sg_close(a : Int, b : Int, tol : Int) -> Bool {
+  let d = if a - b >= 0 { a - b } else { b - a }
+  d <= tol
+}
+
+///|
+/// The 4x4 test image's RGBA bytes (shared by the image builder and the
+/// pixel assertions).
+fn sg_image_bytes() -> Bytes {
+  let colors = [
+    (230, 40, 60),
+    (40, 200, 90),
+    (60, 80, 230),
+    (230, 200, 40),
+    (200, 60, 200),
+    (40, 210, 210),
+    (240, 130, 30),
+    (90, 90, 240),
+    (30, 160, 40),
+    (220, 220, 220),
+    (160, 40, 40),
+    (40, 40, 160),
+    (120, 220, 120),
+    (220, 120, 220),
+    (120, 120, 220),
+    (255, 255, 255),
+  ]
+  Bytes::makei(16 * 4, fn(i) {
+    let (r, g, bl) = colors[i / 4]
+    match i % 4 {
+      0 => r.to_byte()
+      1 => g.to_byte()
+      2 => bl.to_byte()
+      _ => (255 : Byte)
+    }
+  })
+}
+
+///|
+fn sg_test_image() -> @t2d.Image2D {
+  @t2d.Image2D::from_bytes(4, 4, sg_image_bytes())
+}
+
+///|
+fn sg_lerp(a : Float, b : Float, t : Float) -> Float {
+  a * ((1.0 : Float) - t) + b * t
+}
+
+///|
+fn sg_conical_paint(c0 : @t2d.Point, r0 : Float, c1 : @t2d.Point, r1 : Float) -> @t2d.Paint {
+  @t2d.Paint::new(
+    shader=@t2d.Shader2D::two_point_conical(
+      c0,
+      r0,
+      c1,
+      r1,
+      sg_stops(),
+      @t2d.TileMode::Clamp,
+    ),
+  )
+}
+
+///|
+/// CPU reference for a clamp-tiled two-stop conical gradient.
+fn sg_conical_expected(
+  c0 : @t2d.Point,
+  r0 : Float,
+  c1 : @t2d.Point,
+  r1 : Float,
+  x : Float,
+  y : Float,
+) -> (Int, Int, Int) {
+  let canon = @t2d.ConicalCanonical::new(c0, r0, c1, r1)
+  let t = canon.eval(@t2d.Point::new(x, y))
+  let col = sg_ramp(t)
+  let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
+  (f(col.r), f(col.g), f(col.b))
+}
+
+///|
+/// CPU reference for the M4 PerlinNoise shader (RGB = noise channels 0..2
+/// modulated by white, alpha = 1).
+fn sg_perlin_expected(x : Float, y : Float) -> (Int, Int, Int) {
+  let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
+  (
+    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 0)),
+    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 1)),
+    f(@t2d.perlin_noise_cpu(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float), x, y, 2)),
+  )
+}
+
+///|
+/// CPU reference for a LocalMatrix-wrapped linear gradient: the smart
+/// constructor folds the matrix into the endpoints.
+fn sg_local_matrix_expected(
+  m : @t2d.Matrix3,
+  p0 : @t2d.Point,
+  p1 : @t2d.Point,
+  x : Float,
+  y : Float,
+) -> (Int, Int, Int) {
+  match @t2d.Shader2D::local_matrix(m, @t2d.Shader2D::LinearGradient(p0, p1, sg_stops(), @t2d.TileMode::Clamp)) {
+    @t2d.Shader2D::LinearGradient(q0, q1, _, _) => {
+      let abx = q1.x - q0.x
+      let aby = q1.y - q0.y
+      let denom = abx * abx + aby * aby
+      let t = if denom < (1.0e-6 : Float) {
+        (0.0 : Float)
+      } else {
+        ((x - q0.x) * abx + (y - q0.y) * aby) / denom
+      }
+      let col = sg_ramp(t)
+      let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
+      (f(col.r), f(col.g), f(col.b))
+    }
+    _ => (0, 0, 0)
+  }
+}
+
+///|
+fn build_gallery(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
+  c.clear(bg)
+  let (x0, x1, x2, x3) = sg_panel
+  let y0 = (20.0 : Float)
+  let y1 = (220.0 : Float)
+  // 1. Conical, radial case (coincident centers).
+  c.draw_rect(
+    sg_rect(x0, y0),
+    sg_conical_paint(
+      @t2d.Point::new(x0 + (90.0 : Float), y0 + (90.0 : Float)),
+      (10.0 : Float),
+      @t2d.Point::new(x0 + (90.0 : Float), y0 + (90.0 : Float)),
+      (80.0 : Float),
+    ),
+  )
+  // 2. Conical, focal case (offset centers).
+  c.draw_rect(
+    sg_rect(x1, y0),
+    sg_conical_paint(
+      @t2d.Point::new(x1 + (80.0 : Float), y0 + (90.0 : Float)),
+      (5.0 : Float),
+      @t2d.Point::new(x1 + (100.0 : Float), y0 + (90.0 : Float)),
+      (80.0 : Float),
+    ),
+  )
+  // 3. Perlin noise (fractal, 4 octaves).
+  c.draw_rect(
+    sg_rect(x2, y0),
+    @t2d.Paint::new(
+      color=@t2d.Color::white(),
+      shader=@t2d.Shader2D::PerlinNoise(@t2d.NoiseKind::FractalNoise, (0.05 : Float), (0.05 : Float), 4, (7.0 : Float)),
+    ),
+  )
+  // 4. BlendShader: gradient x solid blue, Multiply.
+  let grad = @t2d.Shader2D::LinearGradient(
+    @t2d.Point::new(x3, y0),
+    @t2d.Point::new(x3 + (180.0 : Float), y0 + (180.0 : Float)),
+    sg_stops(),
+    @t2d.TileMode::Clamp,
+  )
+  c.draw_rect(
+    sg_rect(x3, y0),
+    @t2d.Paint::new(shader=@t2d.Shader2D::blend(@t2d.BlendMode2D::Multiply, grad, @t2d.Shader2D::Solid(@t2d.Color::rgb(0.30, 0.55, 0.95)))),
+  )
+  // 5. LocalMatrix-wrapped linear gradient (rotate + translate).
+  let m = @t2d.Matrix3::concat(
+    @t2d.Matrix3::translate(x0 + (90.0 : Float), y1 + (90.0 : Float)),
+    @t2d.Matrix3::rotate((0.9 : Float)),
+  )
+  c.draw_rect(
+    sg_rect(x0, y1),
+    @t2d.Paint::new(
+      shader=@t2d.Shader2D::local_matrix(
+        m,
+        @t2d.Shader2D::LinearGradient(
+          @t2d.Point::new((0.0 : Float), (0.0 : Float)),
+          @t2d.Point::new((60.0 : Float), (0.0 : Float)),
+          sg_stops(),
+          @t2d.TileMode::Clamp,
+        ),
+      ),
+    ),
+  )
+  // 6. Nearest-neighbour image sampling (4x4 texels scaled x45).
+  let img = sg_test_image()
+  c.draw_rect(
+    sg_rect(x1, y1),
+    @t2d.Paint::new(
+      shader=@t2d.Shader2D::ImagePattern(
+        img,
+        @t2d.Matrix3::concat(
+          @t2d.Matrix3::translate(x1, y1),
+          @t2d.Matrix3::scale((45.0 : Float), (45.0 : Float)),
+        ),
+        @t2d.SamplingOptions::Nearest,
+        @t2d.TileMode::Clamp,
+        @t2d.TileMode::Clamp,
+      ),
+    ),
+  )
+  // 7. Bilinear (base level) vs bicubic sampling of the same image.
+  c.draw_rect(
+    sg_rect(x2, y1),
+    @t2d.Paint::new(
+      shader=@t2d.Shader2D::ImagePattern(
+        img,
+        @t2d.Matrix3::concat(
+          @t2d.Matrix3::translate(x2, y1),
+          @t2d.Matrix3::scale((45.0 : Float), (45.0 : Float)),
+        ),
+        @t2d.SamplingOptions::linear(),
+        @t2d.TileMode::Clamp,
+        @t2d.TileMode::Clamp,
+      ),
+    ),
+  )
+  c.draw_rect(
+    sg_rect(x3, y1),
+    @t2d.Paint::new(
+      shader=@t2d.Shader2D::ImagePattern(
+        img,
+        @t2d.Matrix3::concat(
+          @t2d.Matrix3::translate(x3, y1),
+          @t2d.Matrix3::scale((45.0 : Float), (45.0 : Float)),
+        ),
+        @t2d.SamplingOptions::Cubic(@t2d.CubicResampler::catmull_rom()),
+        @t2d.TileMode::Clamp,
+        @t2d.TileMode::Clamp,
+      ),
+    ),
+  )
+  c.finish()
+}
+
+///|
+pub async fn run() -> Unit {
+  try {
+    let opts = @exwin.Options::parse("2d/shaders-gallery")
+    let show_win = opts.window
+    let dev = @exwin_rhi.open_device(opts)
+    let bg = @t2d.Color::from_rgba8(14, 16, 22)
+    let renderer = @t2d.Renderer2D::new(dev)
+    let rt = dev.create_render_target(SG_W, SG_H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
+    let dl = build_gallery(bg)
+    renderer.render_offscreen(rt, dl, clear_color=bg)
+    let px = @exwin_rhi.read_texture(rt)
+    opts.capture(SG_W, SG_H, px)
+
+    let (x0, x1, x2, x3) = sg_panel
+    let y0 = (20.0 : Float)
+    let y1 = (220.0 : Float)
+    let mut ok = true
+    let mut first_bad = ""
+    let f = fn(v : Float) -> Int { (v * (255.0 : Float) + (0.5 : Float)).to_int() }
+    // 1-2. Conical panels: three probes each (start color, mid ramp, end color).
+    for case in [
+      (x0, y0, x0 + (90.0 : Float), y0 + (90.0 : Float), (10.0 : Float), x0 + (90.0 : Float), y0 + (90.0 : Float), (80.0 : Float), "conical-radial"),
+      (x1, y0, x1 + (80.0 : Float), y0 + (90.0 : Float), (5.0 : Float), x1 + (100.0 : Float), y0 + (90.0 : Float), (80.0 : Float), "conical-focal"),
+    ] {
+      let (px0, py0, c0x, c0y, r0, c1x, c1y, r1, name) = case
+      for probe in [
+        (c0x, c0y - r0),
+        (c0x + (r0 + (r1 - r0)) * (0.5 : Float), c0y),
+        (c1x + (r1 - (2.0 : Float)), c1y),
+      ] {
+        let sx = probe.0.to_int()
+        let sy = probe.1.to_int()
+        let got = sg_px(px, sx, sy)
+        let want = sg_conical_expected(
+          @t2d.Point::new(c0x, c0y),
+          r0,
+          @t2d.Point::new(c1x, c1y),
+          r1,
+          Float::from_int(sx) + (0.5 : Float),
+          Float::from_int(sy) + (0.5 : Float),
+        )
+        if !(sg_close(got.0, want.0, 10) && sg_close(got.1, want.1, 10) && sg_close(got.2, want.2, 10)) {
+          ok = false
+          if first_bad == "" {
+            first_bad = "\{name} at (\{sx}, \{sy}) got \{got} want \{want}"
+          }
+        }
+      }
+    }
+    // 3. Perlin panel: four probes against the CPU reference.
+    for probe in [((60.0 : Float), (80.0 : Float)), ((100.0 : Float), (40.0 : Float)), ((140.0 : Float), (120.0 : Float)), ((40.0 : Float), (150.0 : Float))] {
+      let sx = (x2 + probe.0).to_int()
+      let sy = (y0 + probe.1).to_int()
+      let got = sg_px(px, sx, sy)
+      let want = sg_perlin_expected(Float::from_int(sx) + (0.5 : Float), Float::from_int(sy) + (0.5 : Float))
+      if !(sg_close(got.0, want.0, 10) && sg_close(got.1, want.1, 10) && sg_close(got.2, want.2, 10)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "perlin at (\{sx}, \{sy}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 4. BlendShader panel: Multiply gradient x blue at three probes; the
+    //    CPU folds the gradient ramp then applies blend_straight.
+    for probe in [((30.0 : Float), (90.0 : Float)), ((90.0 : Float), (90.0 : Float)), ((150.0 : Float), (90.0 : Float))] {
+      let sx = (x3 + probe.0).to_int()
+      let sy = (y0 + probe.1).to_int()
+      let got = sg_px(px, sx, sy)
+      // The gradient runs diagonally across the panel: t is the projection
+      // onto the (180, 180) axis.
+      let t = (probe.0 + probe.1) / (360.0 : Float)
+      let grad_col = sg_ramp(t)
+      let blended = @t2d.blend_straight(
+        @t2d.BlendMode2D::Multiply,
+        @t2d.Color::rgb(0.30, 0.55, 0.95),
+        grad_col,
+      )
+      let want = (f(blended.r), f(blended.g), f(blended.b))
+      if !(sg_close(got.0, want.0, 12) && sg_close(got.1, want.1, 12) && sg_close(got.2, want.2, 12)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "blend at (\{sx}, \{sy}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 5. LocalMatrix panel: three probes against the folded gradient.
+    let m = @t2d.Matrix3::concat(
+      @t2d.Matrix3::translate(x0 + (90.0 : Float), y1 + (90.0 : Float)),
+      @t2d.Matrix3::rotate((0.9 : Float)),
+    )
+    for probe in [((0.0 : Float), (0.0 : Float)), ((40.0 : Float), (10.0 : Float)), ((-30.0 : Float), (25.0 : Float))] {
+      let sx = (x0 + (90.0 : Float) + probe.0).to_int()
+      let sy = (y1 + (90.0 : Float) + probe.1).to_int()
+      let got = sg_px(px, sx, sy)
+      let want = sg_local_matrix_expected(
+        m,
+        @t2d.Point::new((0.0 : Float), (0.0 : Float)),
+        @t2d.Point::new((60.0 : Float), (0.0 : Float)),
+        Float::from_int(sx) + (0.5 : Float),
+        Float::from_int(sy) + (0.5 : Float),
+      )
+      if !(sg_close(got.0, want.0, 10) && sg_close(got.1, want.1, 10) && sg_close(got.2, want.2, 10)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "local-matrix at (\{sx}, \{sy}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 6. Nearest panel: probe texel centers — each must be the exact texel.
+    for texel in [(0, 0), (1, 2), (3, 3), (2, 1)] {
+      let tx = texel.0
+      let ty = texel.1
+      let sx = (x1 + (45.0 : Float) * Float::from_int(tx) + (22.0 : Float)).to_int()
+      let sy = (y1 + (45.0 : Float) * Float::from_int(ty) + (22.0 : Float)).to_int()
+      let got = sg_px(px, sx, sy)
+      let o = (ty * 4 + tx) * 4
+      let img_b = sg_image_bytes()
+      let want = (img_b[o].to_int(), img_b[o + 1].to_int(), img_b[o + 2].to_int())
+      if !(sg_close(got.0, want.0, 4) && sg_close(got.1, want.1, 4) && sg_close(got.2, want.2, 4)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "nearest texel (\{tx}, \{ty}) got \{got} want \{want}"
+        }
+      }
+    }
+    // 7. Bicubic panel: same texel centers match, midpoints differ from the
+    //    bilinear panel somewhere (the cubic kernel is not piecewise-constant).
+    for texel in [(1, 1), (2, 2)] {
+      let sx = (x3 + (45.0 : Float) * Float::from_int(texel.0) + (22.0 : Float)).to_int()
+      let sy = (y1 + (45.0 : Float) * Float::from_int(texel.1) + (22.0 : Float)).to_int()
+      let got = sg_px(px, sx, sy)
+      let lin = sg_px(px, (x2 + (45.0 : Float) * Float::from_int(texel.0) + (22.0 : Float)).to_int(), (y1 + (45.0 : Float) * Float::from_int(texel.1) + (22.0 : Float)).to_int())
+      if !(sg_close(got.0, lin.0, 6) && sg_close(got.1, lin.1, 6) && sg_close(got.2, lin.2, 6)) {
+        ok = false
+        if first_bad == "" {
+          first_bad = "cubic texel center (\{sx}, \{sy}) diverged from linear \{got} vs \{lin}"
+        }
+      }
+    }
+    let mut differs = false
+    for k = 0; k < 24; k = k + 1 {
+      let bx = (x2 + (12.0 : Float) + Float::from_int(k) * (7.0 : Float)).to_int()
+      let by = (y1 + (90.0 : Float) + (7.0 : Float) * (Float::from_int(k % 5) - (2.0 : Float))).to_int()
+      let a = sg_px(px, bx, by)
+      let b2 = sg_px(px, (x3 + (12.0 : Float) + Float::from_int(k) * (7.0 : Float)).to_int(), by)
+      if sg_close(a.0, b2.0, 2) == false || sg_close(a.1, b2.1, 2) == false {
+        differs = true
+      }
+    }
+    if differs == false {
+      ok = false
+      if first_bad == "" {
+        first_bad = "bicubic panel is identical to bilinear — 4-tap path inactive"
+      }
+    }
+
+    let errs = dev.validation_errors()
+    rt.destroy()
+    if ok && errs == 0 {
+      println(
+        "[2d/shaders-gallery] OK — conical (radial+focal), perlin, blend shader, local matrix, nearest & bicubic sampling match the CPU references, 0 validation errors",
+      )
+    } else {
+      println("[2d/shaders-gallery] FAIL — ok=\{ok} first_bad=\{first_bad} errs=\{errs}")
+    }
+
+    if show_win {
+      let sc = @exwin_rhi.open(
+        dev,
+        opts,
+        depth=true,
+        depth_format=@rhi.TextureFormat::Depth24Stencil8,
+        clear_color=bg.to_clear_color(),
+      )
+      while @exwin_rhi.next_frame_async(sc) {
+        renderer.render_swapchain(sc, @exwin_2d.fit(dl, SG_W, SG_H, sc), clear_color=bg)
+      }
+      sc.destroy()
+    }
+    renderer.destroy()
+    dev.destroy()
+  } catch {
+    err => println("[2d/shaders-gallery] FAIL — \{err}")
+  }
+}

@@ -97,7 +97,7 @@ pub async fn run() -> Unit {
         c.clip_rrect(rr)
         let _ = c.save_backdrop_layer(
           r,
-          @g2d.ImageFilter::Blur((5.0 : Float) * s, (5.0 : Float) * s, @g2d.TileMode::Clamp),
+          @g2d.ImageFilter::Blur((5.0 : Float) * s, (5.0 : Float) * s, @g2d.TileMode::Clamp, None),
         )
         c.draw_rrect(
           rr,

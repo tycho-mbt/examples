@@ -101,7 +101,7 @@ fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
   let _ = c.save_layer(
     bounds=panel,
     paint=@g2d.Paint::new(
-      image_filter=@g2d.ImageFilter::Blur((6.0 : Float), (6.0 : Float), @g2d.TileMode::Clamp),
+      image_filter=@g2d.ImageFilter::Blur((6.0 : Float), (6.0 : Float), @g2d.TileMode::Clamp, None),
     ),
   )
   c.draw_rect(inner, @g2d.Paint::fill(amber))
@@ -137,7 +137,7 @@ fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
   let _ = c.save_layer(
     bounds=@g2d.Rect::new((0.0 : Float), (0.0 : Float), (80.0 : Float), (80.0 : Float)),
     paint=@g2d.Paint::new(
-      image_filter=@g2d.ImageFilter::Blur((4.0 : Float), (4.0 : Float), @g2d.TileMode::Clamp),
+      image_filter=@g2d.ImageFilter::Blur((4.0 : Float), (4.0 : Float), @g2d.TileMode::Clamp, None),
     ),
   )
   c.draw_rect(

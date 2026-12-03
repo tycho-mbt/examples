@@ -222,7 +222,7 @@ fn build_scene(
   cmat[5] = (0.35 : Float); cmat[6] = (0.55 : Float); cmat[7] = (0.10 : Float)
   cmat[10] = (0.35 : Float); cmat[11] = (0.55 : Float); cmat[12] = (0.10 : Float)
   cmat[18] = (1.0 : Float)
-  let _ = c.save_layer(paint=@g2d.Paint::new(image_filter=@g2d.ImageFilter::ColorMatrix(cmat)))
+  let _ = c.save_layer(paint=@g2d.Paint::new(image_filter=@g2d.ImageFilter::color_matrix(cmat)))
   c.draw_rrect(
     @g2d.RRect::uniform(@g2d.Rect::new((702.0 : Float), (242.0 : Float), (48.0 : Float), (48.0 : Float)), (10.0 : Float)),
     @g2d.Paint::fill(@g2d.Color::from_rgba8(240, 80, 120)),
@@ -253,7 +253,7 @@ fn build_scene(
   c.clip_rrect(glass_rr)
   let _ = c.save_backdrop_layer(
     glass_rect,
-    @g2d.ImageFilter::Blur((16.0 : Float), (16.0 : Float), @g2d.TileMode::Clamp),
+    @g2d.ImageFilter::Blur((16.0 : Float), (16.0 : Float), @g2d.TileMode::Clamp, None),
   )
   c.draw_rrect(glass_rr, @g2d.Paint::fill(@g2d.Color::rgba((0.08 : Float), (0.11 : Float), (0.20 : Float), (0.48 : Float))))
   c.draw_rrect(glass_rr, @g2d.Paint::stroke(@g2d.Color::rgba((1.0 : Float), (1.0 : Float), (1.0 : Float), (0.55 : Float)), (2.0 : Float)))

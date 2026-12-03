@@ -340,7 +340,16 @@ pub fn record_sequence(
       load_op=@rhi.LoadOp::Load,
     )
     let px = rt.readback()
-    let _ = @shader.save_png(dir + "/frame_" + pad4(frame) + ".png", width, height, px)
+    try {
+      @image.save_png_rgba(
+        dir + "/frame_" + pad4(frame) + ".png",
+        width,
+        height,
+        Bytes::from_fixedarray(px),
+      )
+    } catch {
+      _ => ()
+    }
     if frame % 60 == 0 {
       println(
         "[general/frog-ferry] record frame=\{frame} mode=\{pilot.mode} stack=\{game.manager.stack.height()} ferried=\{game.frogs_ferried} score=\{game.score}",

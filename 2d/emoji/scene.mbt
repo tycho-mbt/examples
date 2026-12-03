@@ -6,11 +6,11 @@
 // --window for live preview, --screenshot <path> for PNG.
 
 ///|
-fn load_font(bytes : Bytes) -> @g2d.FontFace? {
+fn load_font(bytes : Bytes) -> @t2d.FontFace? {
   if bytes.length() == 0 {
     return None
   }
-  @g2d.FontFace::from_ttf_bytes(bytes)
+  @t2d.FontFace::from_ttf_bytes(bytes)
 }
 
 ///|
@@ -26,30 +26,30 @@ pub async fn run() -> Unit {
         let dev = @exwin_rhi.open_device(opts)
         let w = 800
         let h = 600
-        let bg = @g2d.Color::from_rgba8(18, 22, 34)
-        let chain = @g2d.FontFallbackChain::new(
+        let bg = @t2d.Color::from_rgba8(18, 22, 34)
+        let chain = @t2d.FontFallbackChain::new(
           latin_f,
           fallbacks=[cjk_f, emoji_f],
         )
-        let style = @g2d.TextStyle::new(
+        let style = @t2d.TextStyle::new(
           font=latin_f,
           font_size=(64.0 : Float),
-          color=@g2d.Color::white(),
+          color=@t2d.Color::white(),
           fallback=chain,
         )
-        let para = @g2d.ParagraphBuilder::new()
+        let para = @t2d.ParagraphBuilder::new()
           .add_text("Hi 😀 中", style=style)
           .build()
         para.layout((760.0 : Float))
-        let c = @g2d.Canvas::new()
+        let c = @t2d.Canvas::new()
         c.clear(bg)
-        c.draw_paragraph(para, @g2d.Point::new((24.0 : Float), (264.0 : Float)))
+        c.draw_paragraph(para, @t2d.Point::new((24.0 : Float), (264.0 : Float)))
         let dl = c.finish()
-        let renderer = @g2d.Renderer2D::new(dev)
+        let renderer = @t2d.Renderer2D::new(dev)
         renderer.set_png_decoder(fn(png) {
           try {
             let img = @image.decode_rgba(png)
-            Some(@g2d.DecodedImage::new(img.width, img.height, img.data))
+            Some(@t2d.DecodedImage::new(img.width, img.height, img.data))
           } catch {
             _ => None
           }

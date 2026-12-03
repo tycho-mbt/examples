@@ -16,7 +16,7 @@ fn build_gallery_ui(
   show_modal : @ui.Signal[Bool],
   text_ctrl : @ui.TextController,
   scroll_ctrl : @ui.ScrollController,
-  font : @g2d.FontFace,
+  font : @t2d.FontFace,
 ) -> @ui.Widget {
   @ui.builder(tag=1, fn(ctx) {
     let dark = is_dark.get(ctx)
@@ -120,7 +120,7 @@ fn build_gallery_ui(
                   } else if idx % 3 == 1 {
                     c.secondary
                   } else {
-                    @g2d.Color::from_rgba8(245, 148, 56)
+                    @t2d.Color::from_rgba8(245, 148, 56)
                   }
                   @ui.padding(
                     @ui.EdgeInsets::symmetric(vertical=(3.0 : Float)),
@@ -193,9 +193,9 @@ pub async fn run() -> Unit {
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
 
-    let font = match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
+    let font = match @t2d.FontFace::from_ttf_bytes(@fonts.latin()) {
       Some(f) => f
-      None => @g2d.FontFace::builtin()
+      None => @t2d.FontFace::builtin()
     }
 
     let is_dark = @ui.Signal::new(true)
@@ -259,7 +259,7 @@ pub async fn run() -> Unit {
 
     // Reset scroll near top for clean visual screenshot
     scroll_ctrl.jump_to((0.0 : Float))
-    let renderer = @g2d.Renderer2D::new(dev)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     tester.render_to_texture(
       renderer,

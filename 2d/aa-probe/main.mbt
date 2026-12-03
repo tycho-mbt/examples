@@ -50,10 +50,10 @@ fn close(a : Int, b : Int, tol : Double) -> Bool {
 }
 
 ///|
-fn circle_path() -> @g2d.Path {
+fn circle_path() -> @t2d.Path {
   let r = (70.0 : Float)
   let k = r * (0.5523 : Float)
-  let pb = @g2d.PathBuilder::new()
+  let pb = @t2d.PathBuilder::new()
   let _ = pb.move_to(r, (0.0 : Float))
   let _ = pb.cubic_to(r, k, k, r, (0.0 : Float), r)
   let _ = pb.cubic_to(-k, r, -r, k, -r, (0.0 : Float))
@@ -69,8 +69,8 @@ async fn main {
   let dev = @exwin_rhi.open_device(opts)
   let w = WIDTH
   let h = HEIGHT
-  let bg = @g2d.Color::from_rgba8(0, 0, 0)
-  let renderer = @g2d.Renderer2D::new(dev)
+  let bg = @t2d.Color::from_rgba8(0, 0, 0)
+  let renderer = @t2d.Renderer2D::new(dev)
   let rt = dev.create_render_target(
     w,
     h,
@@ -80,12 +80,12 @@ async fn main {
   // Shapes are defined around the origin and placed with the canvas transform,
   // so the same geometry exercises the feather compensation at every scale.
   // 1. Convex circle at 1x -> Fast-Path A.
-  let c = @g2d.Canvas::new()
+  let c = @t2d.Canvas::new()
   c.clear(bg)
   c.translate((100.0 : Float), (100.0 : Float))
   c.draw_path(
     circle_path(),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 60, 60)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 60, 60)),
   )
   let dl_circle = c.finish()
   renderer.set_coverage_enabled(true)
@@ -101,13 +101,13 @@ async fn main {
     Bytes::from_array(circle_gpu),
   )
   // 2. Same circle at 0.417x: exercises the 0.5/s feather compensation.
-  let z = @g2d.Canvas::new()
+  let z = @t2d.Canvas::new()
   z.clear(bg)
   z.scale((0.417 : Float), (0.417 : Float))
   z.translate((240.0 : Float), (240.0 : Float))
   z.draw_path(
     circle_path(),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 60, 60)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 60, 60)),
   )
   let dl_zoom = z.finish()
   renderer.set_coverage_enabled(true)
@@ -117,10 +117,10 @@ async fn main {
   renderer.render_offscreen(rt, dl_zoom, clear_color=bg)
   let zoom_gpu = @exwin_rhi.try_read_texture(rt, budget_ms=20000)
   // 3. Curved self-crossing contour ("figure 8") -> Fast-Path B patches.
-  let f = @g2d.Canvas::new()
+  let f = @t2d.Canvas::new()
   f.clear(bg)
   f.translate((100.0 : Float), (100.0 : Float))
-  let flower = @g2d.PathBuilder::new()
+  let flower = @t2d.PathBuilder::new()
   let _ = flower.move_to((0.0 : Float), (-70.0 : Float))
   let _ = flower.cubic_to(
     (50.0 : Float),
@@ -157,7 +157,7 @@ async fn main {
   let _ = flower.close()
   f.draw_path(
     flower.build(),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(60, 120, 255)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(60, 120, 255)),
   )
   let dl_flower = f.finish()
   renderer.set_coverage_enabled(true)
@@ -173,13 +173,13 @@ async fn main {
     Bytes::from_array(flower_gpu),
   )
   // 4. 1 px sliver: the fringe must keep the 50% edge coverage.
-  let t = @g2d.Canvas::new()
+  let t = @t2d.Canvas::new()
   t.clear(bg)
-  let sliver = @g2d.PathBuilder::new()
-  let _ = sliver.add_rect(@g2d.Rect::new(20.0, 99.5, 160.0, 1.0))
+  let sliver = @t2d.PathBuilder::new()
+  let _ = sliver.add_rect(@t2d.Rect::new(20.0, 99.5, 160.0, 1.0))
   t.draw_path(
     sliver.build(),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 255, 255)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 255, 255)),
   )
   let dl_sliver = t.finish()
   renderer.set_coverage_enabled(true)

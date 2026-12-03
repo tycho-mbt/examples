@@ -20,56 +20,56 @@ const BM_H : Int = 620
 
 ///|
 /// Destination colour behind every grid cell (opaque slate blue).
-let bm_dst : @g2d.Color = @g2d.Color::rgb(0.35, 0.55, 0.78)
+let bm_dst : @t2d.Color = @t2d.Color::rgb(0.35, 0.55, 0.78)
 
 ///|
 /// Source circle colour in every grid cell (opaque warm red).
-let bm_src : @g2d.Color = @g2d.Color::rgb(0.85, 0.3, 0.55)
+let bm_src : @t2d.Color = @t2d.Color::rgb(0.85, 0.3, 0.55)
 
 ///|
-fn bm_all_modes() -> Array[@g2d.BlendMode2D] {
+fn bm_all_modes() -> Array[@t2d.BlendMode2D] {
   [
-    @g2d.BlendMode2D::Clear,
-    @g2d.BlendMode2D::Src,
-    @g2d.BlendMode2D::Dst,
-    @g2d.BlendMode2D::SrcOver,
-    @g2d.BlendMode2D::DstOver,
-    @g2d.BlendMode2D::SrcIn,
-    @g2d.BlendMode2D::DstIn,
-    @g2d.BlendMode2D::SrcOut,
-    @g2d.BlendMode2D::DstOut,
-    @g2d.BlendMode2D::SrcAtop,
-    @g2d.BlendMode2D::DstAtop,
-    @g2d.BlendMode2D::Xor,
-    @g2d.BlendMode2D::Plus,
-    @g2d.BlendMode2D::Modulate,
-    @g2d.BlendMode2D::Multiply,
-    @g2d.BlendMode2D::Screen,
-    @g2d.BlendMode2D::Overlay,
-    @g2d.BlendMode2D::Darken,
-    @g2d.BlendMode2D::Lighten,
-    @g2d.BlendMode2D::ColorDodge,
-    @g2d.BlendMode2D::ColorBurn,
-    @g2d.BlendMode2D::HardLight,
-    @g2d.BlendMode2D::SoftLight,
-    @g2d.BlendMode2D::Difference,
-    @g2d.BlendMode2D::Exclusion,
-    @g2d.BlendMode2D::Hue,
-    @g2d.BlendMode2D::Saturation,
-    @g2d.BlendMode2D::Color,
-    @g2d.BlendMode2D::Luminosity,
+    @t2d.BlendMode2D::Clear,
+    @t2d.BlendMode2D::Src,
+    @t2d.BlendMode2D::Dst,
+    @t2d.BlendMode2D::SrcOver,
+    @t2d.BlendMode2D::DstOver,
+    @t2d.BlendMode2D::SrcIn,
+    @t2d.BlendMode2D::DstIn,
+    @t2d.BlendMode2D::SrcOut,
+    @t2d.BlendMode2D::DstOut,
+    @t2d.BlendMode2D::SrcAtop,
+    @t2d.BlendMode2D::DstAtop,
+    @t2d.BlendMode2D::Xor,
+    @t2d.BlendMode2D::Plus,
+    @t2d.BlendMode2D::Modulate,
+    @t2d.BlendMode2D::Multiply,
+    @t2d.BlendMode2D::Screen,
+    @t2d.BlendMode2D::Overlay,
+    @t2d.BlendMode2D::Darken,
+    @t2d.BlendMode2D::Lighten,
+    @t2d.BlendMode2D::ColorDodge,
+    @t2d.BlendMode2D::ColorBurn,
+    @t2d.BlendMode2D::HardLight,
+    @t2d.BlendMode2D::SoftLight,
+    @t2d.BlendMode2D::Difference,
+    @t2d.BlendMode2D::Exclusion,
+    @t2d.BlendMode2D::Hue,
+    @t2d.BlendMode2D::Saturation,
+    @t2d.BlendMode2D::Color,
+    @t2d.BlendMode2D::Luminosity,
   ]
 }
 
 ///|
 /// Cell rect for grid slot `index` (6 columns, 130x115 cells).
-fn bm_cell(index : Int) -> @g2d.Rect {
+fn bm_cell(index : Int) -> @t2d.Rect {
   let cols = 6
   let cw : Float = 130.0
   let ch : Float = 115.0
   let x : Float = 10.0 + Float::from_int(index % cols) * cw
   let y : Float = 10.0 + Float::from_int(index / cols) * ch
-  @g2d.Rect::new(x + 8.0, y + 8.0, cw - 24.0, ch - 20.0)
+  @t2d.Rect::new(x + 8.0, y + 8.0, cw - 24.0, ch - 20.0)
 }
 
 ///|
@@ -83,19 +83,19 @@ fn bm_cell_center(index : Int) -> (Int, Int) {
 }
 
 ///|
-fn build_grid_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_grid_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
   let modes = bm_all_modes()
   for i = 0; i < modes.length(); i = i + 1 {
     let r = bm_cell(i)
     // Destination: opaque rect across the whole cell.
-    c.draw_rect(r, @g2d.Paint::fill(bm_dst))
+    c.draw_rect(r, @t2d.Paint::fill(bm_dst))
     // Source: opaque circle in the middle, blended with `mode`.
     let (cx, cy) = bm_cell_center(i)
-    let paint = @g2d.Paint::new(color=bm_src, blend_mode=modes[i])
+    let paint = @t2d.Paint::new(color=bm_src, blend_mode=modes[i])
     c.draw_circle(
-      @g2d.Point::new((Float::from_int(cx) : Float), (Float::from_int(cy) : Float)),
+      @t2d.Point::new((Float::from_int(cx) : Float), (Float::from_int(cy) : Float)),
       24.0,
       paint,
     )
@@ -104,60 +104,60 @@ fn build_grid_scene(bg : @g2d.Color) -> @g2d.DisplayList {
 }
 
 ///|
-fn build_dilate_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_dilate_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
   let _ = c.save_layer(
-    bounds=@g2d.Rect::new(8.0, 8.0, 40.0, 40.0),
-    paint=@g2d.Paint::new(image_filter=@g2d.ImageFilter::dilate(4.0, 4.0)),
+    bounds=@t2d.Rect::new(8.0, 8.0, 40.0, 40.0),
+    paint=@t2d.Paint::new(image_filter=@t2d.ImageFilter::dilate(4.0, 4.0)),
   )
   c.draw_rect(
-    @g2d.Rect::new(12.0, 12.0, 32.0, 32.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(240, 200, 60)),
+    @t2d.Rect::new(12.0, 12.0, 32.0, 32.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(240, 200, 60)),
   )
   c.restore()
   c.finish()
 }
 
 ///|
-fn build_erode_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_erode_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
   let _ = c.save_layer(
-    bounds=@g2d.Rect::new(8.0, 8.0, 40.0, 40.0),
-    paint=@g2d.Paint::new(image_filter=@g2d.ImageFilter::erode(4.0, 4.0)),
+    bounds=@t2d.Rect::new(8.0, 8.0, 40.0, 40.0),
+    paint=@t2d.Paint::new(image_filter=@t2d.ImageFilter::erode(4.0, 4.0)),
   )
   c.draw_rect(
-    @g2d.Rect::new(12.0, 12.0, 32.0, 32.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(60, 200, 120)),
+    @t2d.Rect::new(12.0, 12.0, 32.0, 32.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(60, 200, 120)),
   )
   c.restore()
   c.finish()
 }
 
 ///|
-fn build_compose_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_compose_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
-  let chain = @g2d.ImageFilter::Compose(
-    @g2d.ImageFilter::offset(14.0, 0.0),
-    @g2d.ImageFilter::blur(3.0, 3.0),
+  let chain = @t2d.ImageFilter::Compose(
+    @t2d.ImageFilter::offset(14.0, 0.0),
+    @t2d.ImageFilter::blur(3.0, 3.0),
   )
   let _ = c.save_layer(
-    bounds=@g2d.Rect::new(0.0, 0.0, 60.0, 56.0),
-    paint=@g2d.Paint::new(image_filter=chain),
+    bounds=@t2d.Rect::new(0.0, 0.0, 60.0, 56.0),
+    paint=@t2d.Paint::new(image_filter=chain),
   )
   c.draw_rect(
-    @g2d.Rect::new(12.0, 16.0, 36.0, 24.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(210, 120, 240)),
+    @t2d.Rect::new(12.0, 16.0, 36.0, 24.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(210, 120, 240)),
   )
   c.restore()
   c.finish()
 }
 
 ///|
-fn build_table_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_table_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
   // Invert R/G/B, keep alpha: 255 - x across the 256-entry ramp.
   let ramp : Array[Byte] = []
@@ -166,14 +166,14 @@ fn build_table_scene(bg : @g2d.Color) -> @g2d.DisplayList {
   }
   let inv = Bytes::from_array(ramp)
   let _ = c.save_layer(
-    bounds=@g2d.Rect::new(0.0, 0.0, 48.0, 48.0),
-    paint=@g2d.Paint::new(
-      color_filter=@g2d.ColorFilter::Table(inv, inv, inv, Bytes::make(256, b'\xff')),
+    bounds=@t2d.Rect::new(0.0, 0.0, 48.0, 48.0),
+    paint=@t2d.Paint::new(
+      color_filter=@t2d.ColorFilter::Table(inv, inv, inv, Bytes::make(256, b'\xff')),
     ),
   )
   c.draw_rect(
-    @g2d.Rect::new(8.0, 8.0, 32.0, 32.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(30, 60, 200)),
+    @t2d.Rect::new(8.0, 8.0, 32.0, 32.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(30, 60, 200)),
   )
   c.restore()
   c.finish()
@@ -194,9 +194,9 @@ fn close_to(a : Int, b : Int, tol : Int) -> Bool {
 /// Expected premultiplied 8-bit output of compositing `src` over `dst`,
 /// straight from the CPU reference model.
 fn expected_premul_rgba8(
-  src : @g2d.Color,
-  dst : @g2d.Color,
-  mode : @g2d.BlendMode2D,
+  src : @t2d.Color,
+  dst : @t2d.Color,
+  mode : @t2d.BlendMode2D,
 ) -> (Int, Int, Int, Int) {
   let r = mode.blend_premul(src, dst)
   let f = fn(v : Float) -> Int { (v * 255.0 + 0.5).to_int() }
@@ -209,8 +209,8 @@ pub async fn run() -> Unit {
     let opts = @exwin.Options::parse("2d/blend-modes")
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
-    let bg = @g2d.Color::from_rgba8(12, 14, 20)
-    let renderer = @g2d.Renderer2D::new(dev)
+    let bg = @t2d.Color::from_rgba8(12, 14, 20)
+    let renderer = @t2d.Renderer2D::new(dev)
 
     // --- 29-mode grid ---
     let rt = dev.create_render_target(BM_W, BM_H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)

@@ -9,17 +9,17 @@ pub async fn run() -> Unit {
     let opts = @exwin.Options::parse("2d/perf")
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
-    let font = match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
+    let font = match @t2d.FontFace::from_ttf_bytes(@fonts.latin()) {
       Some(f) => f
-      None => @g2d.FontFace::builtin()
+      None => @t2d.FontFace::builtin()
     }
     let w = 800
     let h = 600
     let sx = Float::from_int(w) / (1920.0 : Float)
     let sy = Float::from_int(h) / (1080.0 : Float)
     let s = if sx < sy { sx } else { sy }
-    let c = @g2d.Canvas::new()
-    c.clear(@g2d.Color::from_rgba8(18, 22, 34))
+    let c = @t2d.Canvas::new()
+    c.clear(@t2d.Color::from_rgba8(18, 22, 34))
 
     // 5,000 Tier-1 SDF primitives (100 x 50 grid).
     for row = 0; row < 50; row = row + 1 {
@@ -30,8 +30,8 @@ pub async fn run() -> Unit {
         let g = (row * 5) % 200 + 40
         let b = (col + row) % 120 + 80
         c.draw_rect(
-          @g2d.Rect::new(x, y, (12.0 : Float) * s, (12.0 : Float) * s),
-          @g2d.Paint::fill(@g2d.Color::from_rgba8(r, g, b)),
+          @t2d.Rect::new(x, y, (12.0 : Float) * s, (12.0 : Float) * s),
+          @t2d.Paint::fill(@t2d.Color::from_rgba8(r, g, b)),
         )
       }
     }
@@ -41,7 +41,7 @@ pub async fn run() -> Unit {
       for col = 0; col < 20; col = col + 1 {
         let x = (40.0 : Float) * sx + Float::from_int(col) * (90.0 : Float) * sx
         let y = (700.0 : Float) * sy + Float::from_int(row) * (22.0 : Float) * sy
-        let pb = @g2d.PathBuilder::new()
+        let pb = @t2d.PathBuilder::new()
         let _ = pb.move_to(x, y + (10.0 : Float) * s)
         let _ = pb.cubic_to(
           x + (20.0 : Float) * s,
@@ -54,11 +54,11 @@ pub async fn run() -> Unit {
         let p = pb.build()
         c.draw_path(
           p,
-          @g2d.Paint::stroke(
-            @g2d.Color::from_rgba8(90, 200, 255),
+          @t2d.Paint::stroke(
+            @t2d.Color::from_rgba8(90, 200, 255),
             (3.0 : Float) * s,
-            cap=@g2d.StrokeCap::Round,
-            join=@g2d.StrokeJoin::Round,
+            cap=@t2d.StrokeCap::Round,
+            join=@t2d.StrokeJoin::Round,
           ),
         )
       }
@@ -67,19 +67,19 @@ pub async fn run() -> Unit {
     // ~1,040 glyphs across 10 paragraphs.
     let text = "TYCHO 2D PERF 0123456789 TYCHO 2D PERF 0123456789 TYCHO 2D PERF 0123456789 TYCHO 2D PERF 0123456789"
     for i = 0; i < 10; i = i + 1 {
-      let para = @g2d.ParagraphBuilder::new()
+      let para = @t2d.ParagraphBuilder::new()
         .add_text(
           text,
-          style=@g2d.TextStyle::new(
+          style=@t2d.TextStyle::new(
             font~,
             font_size=(12.0 : Float),
-            color=@g2d.Color::from_rgba8(220, 230, 250),
+            color=@t2d.Color::from_rgba8(220, 230, 250),
           ),
         )
         .build()
       c.draw_paragraph(
         para,
-        @g2d.Point::new(
+        @t2d.Point::new(
           (40.0 : Float) * sx + Float::from_int(i % 5) * (360.0 : Float) * sx,
           (950.0 : Float) * sy + Float::from_int(i / 5) * (22.0 : Float) * sy,
         ),
@@ -91,18 +91,18 @@ pub async fn run() -> Unit {
       for col = 0; col < 5; col = col + 1 {
         let px = (60.0 : Float) * sx + Float::from_int(col) * (360.0 : Float) * sx
         let py = (120.0 : Float) * sy + Float::from_int(row) * (130.0 : Float) * sy
-        let r = @g2d.Rect::new(px, py, (220.0 : Float) * s, (70.0 : Float) * s)
-        let rr = @g2d.RRect::uniform(r, (14.0 : Float) * s)
+        let r = @t2d.Rect::new(px, py, (220.0 : Float) * s, (70.0 : Float) * s)
+        let rr = @t2d.RRect::uniform(r, (14.0 : Float) * s)
         let _ = c.save()
         c.clip_rrect(rr)
         let _ = c.save_backdrop_layer(
           r,
-          @g2d.ImageFilter::Blur((5.0 : Float) * s, (5.0 : Float) * s, @g2d.TileMode::Clamp, None),
+          @t2d.ImageFilter::Blur((5.0 : Float) * s, (5.0 : Float) * s, @t2d.TileMode::Clamp, None),
         )
         c.draw_rrect(
           rr,
-          @g2d.Paint::fill(
-            @g2d.Color::rgba((0.10 : Float), (0.14 : Float), (0.24 : Float), (0.45 : Float)),
+          @t2d.Paint::fill(
+            @t2d.Color::rgba((0.10 : Float), (0.14 : Float), (0.24 : Float), (0.45 : Float)),
           ),
         )
         c.restore()
@@ -111,9 +111,9 @@ pub async fn run() -> Unit {
     }
 
     let dl = c.finish()
-    let renderer = @g2d.Renderer2D::new(dev)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    renderer.render_offscreen( rt,dl, clear_color=@g2d.Color::from_rgba8(18, 22, 34))
+    renderer.render_offscreen( rt,dl, clear_color=@t2d.Color::from_rgba8(18, 22, 34))
     if opts.screenshot != "" {
       let px = @exwin_rhi.read_texture(rt)
       opts.capture(w, h, px)
@@ -139,7 +139,7 @@ pub async fn run() -> Unit {
       )
     }
     if show_win {
-      let cc = @g2d.Color::from_rgba8(18, 22, 34)
+      let cc = @t2d.Color::from_rgba8(18, 22, 34)
       let sc = @exwin_rhi.open(
         dev,
         opts,
@@ -151,7 +151,7 @@ pub async fn run() -> Unit {
         renderer.render_swapchain(
           sc,
           @exwin_2d.fit(dl, w, h, sc),
-          clear_color=@g2d.Color::from_rgba8(18, 22, 34),
+          clear_color=@t2d.Color::from_rgba8(18, 22, 34),
         )
       }
       sc.destroy()

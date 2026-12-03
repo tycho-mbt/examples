@@ -10,14 +10,14 @@ const PI58 : Float = 3.141592653589793
 const ICON_COUNT : Int = 3000
 
 ///|
-fn make_icon(index : Int, cx : Float, cy : Float, scale : Float) -> @g2d.Path {
+fn make_icon(index : Int, cx : Float, cy : Float, scale : Float) -> @t2d.Path {
   let variant = index % 3
   if variant == 0 {
     // Concave N-point star.
     let spokes = 5 + index % 6
     let r_out = ((6.0 : Float) + Float::from_int(index % 5)) * scale
     let r_in = r_out * (0.45 : Float)
-    let pb = @g2d.PathBuilder::new()
+    let pb = @t2d.PathBuilder::new()
     for k = 0; k < spokes * 2; k = k + 1 {
       let ang = PI58 * Float::from_int(k) / Float::from_int(spokes)
       let r = if k % 2 == 0 { r_out } else { r_in }
@@ -33,15 +33,15 @@ fn make_icon(index : Int, cx : Float, cy : Float, scale : Float) -> @g2d.Path {
   } else if variant == 1 {
     // Ring with an EvenOdd hole.
     let r = ((5.0 : Float) + Float::from_int(index % 4)) * scale
-    @g2d.PathBuilder::new()
+    @t2d.PathBuilder::new()
       .add_circle(cx, cy, r)
       .add_circle(cx, cy, r * (0.5 : Float))
-      .build(fill_rule=@g2d.FillRule::EvenOdd)
+      .build(fill_rule=@t2d.FillRule::EvenOdd)
   } else {
     // Rounded square.
     let half = ((4.0 : Float) + Float::from_int(index % 3)) * scale
-    let rr = @g2d.RRect::uniform(
-      @g2d.Rect::new(
+    let rr = @t2d.RRect::uniform(
+      @t2d.Rect::new(
         cx - half,
         cy - half,
         half * (2.0 : Float),
@@ -49,7 +49,7 @@ fn make_icon(index : Int, cx : Float, cy : Float, scale : Float) -> @g2d.Path {
       ),
       half * (0.35 : Float),
     )
-    @g2d.PathBuilder::new().add_rrect(rr).build()
+    @t2d.PathBuilder::new().add_rrect(rr).build()
   }
 }
 
@@ -156,8 +156,8 @@ pub async fn run() -> Unit {
     let sx = Float::from_int(w) / (1920.0 : Float)
     let sy = Float::from_int(h) / (1080.0 : Float)
     let s = if sx < sy { sx } else { sy }
-    let bg = @g2d.Color::from_rgba8(18, 22, 34)
-    let c = @g2d.Canvas::new()
+    let bg = @t2d.Color::from_rgba8(18, 22, 34)
+    let c = @t2d.Canvas::new()
     c.clear(bg)
     for i = 0; i < ICON_COUNT; i = i + 1 {
       let col = i % 60
@@ -168,10 +168,10 @@ pub async fn run() -> Unit {
       let r = 90 + (i * 37) % 150
       let g = 90 + (i * 53) % 150
       let b = 90 + (i * 71) % 150
-      c.draw_path(p, @g2d.Paint::fill(@g2d.Color::from_rgba8(r, g, b)))
+      c.draw_path(p, @t2d.Paint::fill(@t2d.Color::from_rgba8(r, g, b)))
     }
     let dl = c.finish()
-    let renderer = @g2d.Renderer2D::new(dev, max_path_verts_per_frame=262144)
+    let renderer = @t2d.Renderer2D::new(dev, max_path_verts_per_frame=262144)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
 
     renderer.set_coverage_enabled(true)
@@ -197,7 +197,7 @@ pub async fn run() -> Unit {
     let msaa_ran = msaa_stats.path_passes > 0
 
     // "Animation zoom": rebuild the scene at 1.1x and render coverage only.
-    let cz = @g2d.Canvas::new()
+    let cz = @t2d.Canvas::new()
     cz.clear(bg)
     cz.scale((1.1 : Float), (1.1 : Float))
     for i = 0; i < ICON_COUNT; i = i + 1 {
@@ -209,7 +209,7 @@ pub async fn run() -> Unit {
       let r = 90 + (i * 37) % 150
       let g = 90 + (i * 53) % 150
       let b = 90 + (i * 71) % 150
-      cz.draw_path(p, @g2d.Paint::fill(@g2d.Color::from_rgba8(r, g, b)))
+      cz.draw_path(p, @t2d.Paint::fill(@t2d.Color::from_rgba8(r, g, b)))
     }
     renderer.set_coverage_enabled(true)
     renderer.render_offscreen( rt,cz.finish(), clear_color=bg)

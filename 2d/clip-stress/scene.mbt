@@ -38,73 +38,73 @@ fn near_rgb(
 }
 
 ///|
-fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
-  let red = @g2d.Color::from_rgba8(220, 64, 72)
-  let green = @g2d.Color::from_rgba8(64, 200, 120)
-  let blue = @g2d.Color::from_rgba8(72, 128, 240)
-  let magenta = @g2d.Color::from_rgba8(210, 70, 200)
-  let cyan = @g2d.Color::from_rgba8(60, 210, 220)
-  let orange = @g2d.Color::from_rgba8(250, 150, 60)
-  let amber = @g2d.Color::from_rgba8(240, 190, 70)
-  let teal = @g2d.Color::from_rgba8(40, 220, 190)
-  let white = @g2d.Color::white()
-  let full = @g2d.Rect::new((0.0 : Float), (0.0 : Float), Float::from_int(W), Float::from_int(H))
+  let red = @t2d.Color::from_rgba8(220, 64, 72)
+  let green = @t2d.Color::from_rgba8(64, 200, 120)
+  let blue = @t2d.Color::from_rgba8(72, 128, 240)
+  let magenta = @t2d.Color::from_rgba8(210, 70, 200)
+  let cyan = @t2d.Color::from_rgba8(60, 210, 220)
+  let orange = @t2d.Color::from_rgba8(250, 150, 60)
+  let amber = @t2d.Color::from_rgba8(240, 190, 70)
+  let teal = @t2d.Color::from_rgba8(40, 220, 190)
+  let white = @t2d.Color::white()
+  let full = @t2d.Rect::new((0.0 : Float), (0.0 : Float), Float::from_int(W), Float::from_int(H))
 
   // A. scissor -> analytic rrect -> stencil circle, three nested clip levels.
-  let outer = @g2d.Rect::new((40.0 : Float), (40.0 : Float), (300.0 : Float), (300.0 : Float))
-  let rrect = @g2d.RRect::uniform(
-    @g2d.Rect::new((70.0 : Float), (70.0 : Float), (240.0 : Float), (240.0 : Float)),
+  let outer = @t2d.Rect::new((40.0 : Float), (40.0 : Float), (300.0 : Float), (300.0 : Float))
+  let rrect = @t2d.RRect::uniform(
+    @t2d.Rect::new((70.0 : Float), (70.0 : Float), (240.0 : Float), (240.0 : Float)),
     (60.0 : Float),
   )
-  let circle = @g2d.PathBuilder::new()
+  let circle = @t2d.PathBuilder::new()
     .add_circle((190.0 : Float), (190.0 : Float), (75.0 : Float))
     .build()
-  c.draw_rect(outer, @g2d.Paint::fill(red))
+  c.draw_rect(outer, @t2d.Paint::fill(red))
   let _ = c.save()
   c.clip_rect(outer)
   let _ = c.save()
   c.clip_rrect(rrect)
-  c.draw_rect(outer, @g2d.Paint::fill(green))
+  c.draw_rect(outer, @t2d.Paint::fill(green))
   let _ = c.save()
   c.clip_path(circle)
-  c.draw_rect(outer, @g2d.Paint::fill(blue))
+  c.draw_rect(outer, @t2d.Paint::fill(blue))
   c.restore()
   c.restore()
   c.restore()
 
   // B. `Difference` cuts a hole out of the current clip.
-  let region = @g2d.Rect::new((400.0 : Float), (40.0 : Float), (360.0 : Float), (160.0 : Float))
-  let hole = @g2d.Rect::new((500.0 : Float), (80.0 : Float), (120.0 : Float), (80.0 : Float))
+  let region = @t2d.Rect::new((400.0 : Float), (40.0 : Float), (360.0 : Float), (160.0 : Float))
+  let hole = @t2d.Rect::new((500.0 : Float), (80.0 : Float), (120.0 : Float), (80.0 : Float))
   let _ = c.save()
   c.clip_rect(region)
-  c.draw_rect(region, @g2d.Paint::fill(magenta))
-  c.clip_rect(hole, op=@g2d.ClipOp::Difference)
-  c.draw_rect(region, @g2d.Paint::fill(cyan))
+  c.draw_rect(region, @t2d.Paint::fill(magenta))
+  c.clip_rect(hole, op=@t2d.ClipOp::Difference)
+  c.draw_rect(region, @t2d.Paint::fill(cyan))
   c.restore()
 
   // C1. Analytic ClipRRect over a plain fill: the rounded corner is hard.
-  let rounded = @g2d.Rect::new((400.0 : Float), (240.0 : Float), (360.0 : Float), (120.0 : Float))
+  let rounded = @t2d.Rect::new((400.0 : Float), (240.0 : Float), (360.0 : Float), (120.0 : Float))
   let _ = c.save()
-  c.clip_rrect(@g2d.RRect::uniform(rounded, (50.0 : Float)))
-  c.draw_rect(rounded, @g2d.Paint::fill(orange))
+  c.clip_rrect(@t2d.RRect::uniform(rounded, (50.0 : Float)))
+  c.draw_rect(rounded, @t2d.Paint::fill(orange))
   c.restore()
 
   // C2. Blurred group layer under a rect clip. The layer keeps its own pass and
   //     its coverage is the content grown by the blur's reach, so the halo is
   //     not clipped away -- but it still stops at three sigma.
-  let panel = @g2d.Rect::new((400.0 : Float), (400.0 : Float), (360.0 : Float), (160.0 : Float))
-  let inner = @g2d.Rect::new((460.0 : Float), (440.0 : Float), (240.0 : Float), (80.0 : Float))
+  let panel = @t2d.Rect::new((400.0 : Float), (400.0 : Float), (360.0 : Float), (160.0 : Float))
+  let inner = @t2d.Rect::new((460.0 : Float), (440.0 : Float), (240.0 : Float), (80.0 : Float))
   let _ = c.save()
   c.clip_rect(panel)
   let _ = c.save_layer(
     bounds=panel,
-    paint=@g2d.Paint::new(
-      image_filter=@g2d.ImageFilter::Blur((6.0 : Float), (6.0 : Float), @g2d.TileMode::Clamp, None),
+    paint=@t2d.Paint::new(
+      image_filter=@t2d.ImageFilter::Blur((6.0 : Float), (6.0 : Float), @t2d.TileMode::Clamp, None),
     ),
   )
-  c.draw_rect(inner, @g2d.Paint::fill(amber))
+  c.draw_rect(inner, @t2d.Paint::fill(amber))
   c.restore()
   c.restore()
 
@@ -113,7 +113,7 @@ fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
   for i = 0; i < 24; i = i + 1 {
     let k = Float::from_int(i)
     c.clip_rect(
-      @g2d.Rect::new(
+      @t2d.Rect::new(
         (40.0 : Float) + k * (2.0 : Float),
         (380.0 : Float) + k * (2.0 : Float),
         (300.0 : Float) - k * (4.0 : Float),
@@ -121,28 +121,28 @@ fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
       ),
     )
   }
-  c.draw_rect(full, @g2d.Paint::fill(teal))
+  c.draw_rect(full, @t2d.Paint::fill(teal))
   c.restore()
 
   // E. Empty clip: nothing inside may reach the target.
   let _ = c.save()
-  c.clip_rect(@g2d.Rect::new((0.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)))
-  c.draw_rect(full, @g2d.Paint::fill(white))
+  c.clip_rect(@t2d.Rect::new((0.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)))
+  c.draw_rect(full, @t2d.Paint::fill(white))
   c.restore()
 
   // F. A layer whose clip intersection is empty: the whole subtree is culled at
   //    graph-build time, so no render target is ever acquired for it.
   let _ = c.save()
-  c.clip_rect(@g2d.Rect::new((0.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)))
+  c.clip_rect(@t2d.Rect::new((0.0 : Float), (0.0 : Float), (0.0 : Float), (0.0 : Float)))
   let _ = c.save_layer(
-    bounds=@g2d.Rect::new((0.0 : Float), (0.0 : Float), (80.0 : Float), (80.0 : Float)),
-    paint=@g2d.Paint::new(
-      image_filter=@g2d.ImageFilter::Blur((4.0 : Float), (4.0 : Float), @g2d.TileMode::Clamp, None),
+    bounds=@t2d.Rect::new((0.0 : Float), (0.0 : Float), (80.0 : Float), (80.0 : Float)),
+    paint=@t2d.Paint::new(
+      image_filter=@t2d.ImageFilter::Blur((4.0 : Float), (4.0 : Float), @t2d.TileMode::Clamp, None),
     ),
   )
   c.draw_rect(
-    @g2d.Rect::new((0.0 : Float), (0.0 : Float), (80.0 : Float), (80.0 : Float)),
-    @g2d.Paint::fill(white),
+    @t2d.Rect::new((0.0 : Float), (0.0 : Float), (80.0 : Float), (80.0 : Float)),
+    @t2d.Paint::fill(white),
   )
   c.restore()
   c.restore()
@@ -155,8 +155,8 @@ pub async fn run() -> Unit {
     let opts = @exwin.Options::parse("2d/clip-stress")
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
-    let bg = @g2d.Color::from_rgba8(10, 12, 18)
-    let renderer = @g2d.Renderer2D::new(dev)
+    let bg = @t2d.Color::from_rgba8(10, 12, 18)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(W, H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dl = build_scene(bg)
     renderer.render_offscreen(rt, dl, clear_color=bg)

@@ -3,23 +3,23 @@
 
 ///|
 fn text(
-  canvas : @g2d.Canvas,
-  face : @g2d.FontFace,
+  canvas : @t2d.Canvas,
+  face : @t2d.FontFace,
   s : String,
   x : Float,
   y : Float,
   size : Float,
-  color : @g2d.Color,
+  color : @t2d.Color,
   bold? : Bool = false,
-  align? : @g2d.TextAlign = @g2d.TextAlign::Left,
+  align? : @t2d.TextAlign = @t2d.TextAlign::Left,
   width? : Float = (400.0 : Float),
 ) -> Unit {
-  let p = @g2d.ParagraphBuilder::new(
-    style=@g2d.ParagraphStyle::new(align=align),
+  let p = @t2d.ParagraphBuilder::new(
+    style=@t2d.ParagraphStyle::new(align=align),
   )
     .add_text(
       s,
-      style=@g2d.TextStyle::new(
+      style=@t2d.TextStyle::new(
         font=face,
         font_size=size,
         color=color,
@@ -28,36 +28,36 @@ fn text(
     )
     .build()
   p.layout(width)
-  canvas.draw_paragraph(p, @g2d.Point::new(x, y))
+  canvas.draw_paragraph(p, @t2d.Point::new(x, y))
 }
 
 ///|
 /// Prefer the platform's smooth Latin UI face (repo convention: examples/fonts)
 /// and fall back to the builtin bitmap face when no system font is readable.
-fn ui_face() -> @g2d.FontFace {
-  match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
+fn ui_face() -> @t2d.FontFace {
+  match @t2d.FontFace::from_ttf_bytes(@fonts.latin()) {
     Some(f) => f
-    None => @g2d.FontFace::builtin()
+    None => @t2d.FontFace::builtin()
   }
 }
 
 ///|
 fn panel(
-  canvas : @g2d.Canvas,
+  canvas : @t2d.Canvas,
   x : Float,
   y : Float,
   w : Float,
   h : Float,
   r : Float,
 ) -> Unit {
-  let rr = @g2d.RRect::uniform(@g2d.Rect::new(x, y, w, h), r)
-  canvas.draw_rrect(rr, @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 250, 238, a=225)))
-  canvas.draw_rrect(rr, @g2d.Paint::stroke(@g2d.Color::from_rgba8(122, 92, 60, a=200), (2.0 : Float)))
+  let rr = @t2d.RRect::uniform(@t2d.Rect::new(x, y, w, h), r)
+  canvas.draw_rrect(rr, @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 250, 238, a=225)))
+  canvas.draw_rrect(rr, @t2d.Paint::stroke(@t2d.Color::from_rgba8(122, 92, 60, a=200), (2.0 : Float)))
 }
 
 ///|
-fn frog_swatch(c : @tmath.Vec3) -> @g2d.Color {
-  @g2d.Color::from_rgba8(
+fn frog_swatch(c : @tmath.Vec3) -> @t2d.Color {
+  @t2d.Color::from_rgba8(
     (c.x * (255.0 : Float)).to_int(),
     (c.y * (255.0 : Float)).to_int(),
     (c.z * (255.0 : Float)).to_int(),
@@ -72,11 +72,11 @@ pub fn build_hud(
   width : Float,
   height : Float,
   input? : Input? = None,
-) -> @g2d.DisplayList {
-  let canvas = @g2d.Canvas::new()
+) -> @t2d.DisplayList {
+  let canvas = @t2d.Canvas::new()
   let face = ui_face()
-  let ink = @g2d.Color::from_rgba8(74, 52, 32, a=255)
-  let soft = @g2d.Color::from_rgba8(122, 92, 60, a=255)
+  let ink = @t2d.Color::from_rgba8(74, 52, 32, a=255)
+  let soft = @t2d.Color::from_rgba8(122, 92, 60, a=255)
   let touch = match input {
     Some(i) => i.is_touch()
     None => false
@@ -121,17 +121,17 @@ pub fn build_hud(
       (11.0 : Float),
       soft,
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=bar_w,
     )
     canvas.draw_rrect(
-      @g2d.RRect::uniform(@g2d.Rect::new(bx, (40.0 : Float), bar_w, (10.0 : Float)), (5.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(214, 196, 168, a=255)),
+      @t2d.RRect::uniform(@t2d.Rect::new(bx, (40.0 : Float), bar_w, (10.0 : Float)), (5.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(214, 196, 168, a=255)),
     )
     let frac = if game.mode == GameMode::Day { game.day_progress } else { (1.0 : Float) }
     canvas.draw_rrect(
-      @g2d.RRect::uniform(@g2d.Rect::new(bx, (40.0 : Float), bar_w * frac, (10.0 : Float)), (5.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 176, 84, a=255)),
+      @t2d.RRect::uniform(@t2d.Rect::new(bx, (40.0 : Float), bar_w * frac, (10.0 : Float)), (5.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 176, 84, a=255)),
     )
 
     // Frog tower colour bar (top-right), bottom frog at the bottom.
@@ -148,8 +148,8 @@ pub fn build_hud(
         let c = frog_hat_color(theme, colors[i])
         let yy = ty + total_h - fi(i + 1) * (cell + gap)
         canvas.draw_rrect(
-          @g2d.RRect::uniform(@g2d.Rect::new(tx, yy, cell, cell), (6.0 : Float)),
-          @g2d.Paint::fill(frog_swatch(c)),
+          @t2d.RRect::uniform(@t2d.Rect::new(tx, yy, cell, cell), (6.0 : Float)),
+          @t2d.Paint::fill(frog_swatch(c)),
         )
       }
     }
@@ -160,11 +160,11 @@ pub fn build_hud(
       let tw = (320.0 : Float)
       let tx = width * (0.5 : Float) - tw * (0.5 : Float)
       let ty = height - (84.0 : Float)
-      let rr = @g2d.RRect::uniform(@g2d.Rect::new(tx, ty, tw, (44.0 : Float)), (22.0 : Float))
+      let rr = @t2d.RRect::uniform(@t2d.Rect::new(tx, ty, tw, (44.0 : Float)), (22.0 : Float))
       canvas.draw_rrect(
         rr,
-        @g2d.Paint::fill(
-          @g2d.Color::from_rgba8(
+        @t2d.Paint::fill(
+          @t2d.Color::from_rgba8(
             (game.toast_r * (255.0 : Float)).to_int(),
             (game.toast_g * (255.0 : Float)).to_int(),
             (game.toast_b * (255.0 : Float)).to_int(),
@@ -179,9 +179,9 @@ pub fn build_hud(
         tx,
         ty + (12.0 : Float),
         (16.0 : Float),
-        @g2d.Color::from_rgba8(255, 255, 255, a=alpha),
+        @t2d.Color::from_rgba8(255, 255, 255, a=alpha),
         bold=true,
-        align=@g2d.TextAlign::Center,
+        align=@t2d.TextAlign::Center,
         width=tw,
       )
     }
@@ -189,8 +189,8 @@ pub fn build_hud(
 
   if game.state == GameState::Title {
     canvas.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), width, height),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(20, 40, 44, a=120)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), width, height),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(20, 40, 44, a=120)),
     )
     let cw = (460.0 : Float)
     let cx = width * (0.5 : Float) - cw * (0.5 : Float)
@@ -205,7 +205,7 @@ pub fn build_hud(
       (44.0 : Float),
       ink,
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -216,7 +216,7 @@ pub fn build_hud(
       cy + (96.0 : Float),
       (15.0 : Float),
       soft,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -227,7 +227,7 @@ pub fn build_hud(
       cy + (132.0 : Float),
       (13.0 : Float),
       soft,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -238,7 +238,7 @@ pub fn build_hud(
       cy + (156.0 : Float),
       (13.0 : Float),
       soft,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -248,17 +248,17 @@ pub fn build_hud(
       cx,
       cy + (200.0 : Float),
       (17.0 : Float),
-      @g2d.Color::from_rgba8(224, 85, 58, a=255),
+      @t2d.Color::from_rgba8(224, 85, 58, a=255),
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
   }
 
   if game.state == GameState::Ended {
     canvas.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), width, height),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(20, 40, 44, a=140)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), width, height),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(20, 40, 44, a=140)),
     )
     let cw = (420.0 : Float)
     let cx = width * (0.5 : Float) - cw * (0.5 : Float)
@@ -273,7 +273,7 @@ pub fn build_hud(
       (28.0 : Float),
       ink,
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -283,9 +283,9 @@ pub fn build_hud(
       cx,
       cy + (70.0 : Float),
       (52.0 : Float),
-      @g2d.Color::from_rgba8(224, 85, 58, a=255),
+      @t2d.Color::from_rgba8(224, 85, 58, a=255),
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -296,7 +296,7 @@ pub fn build_hud(
       cy + (128.0 : Float),
       (14.0 : Float),
       soft,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -307,7 +307,7 @@ pub fn build_hud(
       cy + (168.0 : Float),
       (15.0 : Float),
       ink,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -318,7 +318,7 @@ pub fn build_hud(
       cy + (194.0 : Float),
       (15.0 : Float),
       ink,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
     text(
@@ -328,9 +328,9 @@ pub fn build_hud(
       cx,
       cy + (244.0 : Float),
       (16.0 : Float),
-      @g2d.Color::from_rgba8(224, 85, 58, a=255),
+      @t2d.Color::from_rgba8(224, 85, 58, a=255),
       bold=true,
-      align=@g2d.TextAlign::Center,
+      align=@t2d.TextAlign::Center,
       width=cw,
     )
   }
@@ -342,22 +342,22 @@ pub fn build_hud(
       match inp.joystick() {
         Some((ox, oy, kx, ky, r)) => {
           canvas.draw_circle(
-            @g2d.Point::new(ox, oy),
+            @t2d.Point::new(ox, oy),
             r,
-            @g2d.Paint::fill(@g2d.Color::from_rgba8(20, 40, 50, a=70)),
+            @t2d.Paint::fill(@t2d.Color::from_rgba8(20, 40, 50, a=70)),
           )
           canvas.draw_circle(
-            @g2d.Point::new(ox, oy),
+            @t2d.Point::new(ox, oy),
             r,
-            @g2d.Paint::stroke(
-              @g2d.Color::from_rgba8(255, 255, 255, a=140),
+            @t2d.Paint::stroke(
+              @t2d.Color::from_rgba8(255, 255, 255, a=140),
               (3.0 : Float),
             ),
           )
           canvas.draw_circle(
-            @g2d.Point::new(kx, ky),
+            @t2d.Point::new(kx, ky),
             r * (0.32 : Float),
-            @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 245, 220, a=210)),
+            @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 245, 220, a=210)),
           )
         }
         None => ()

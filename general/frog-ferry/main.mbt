@@ -304,7 +304,7 @@ pub async fn run() -> Unit {
       @rhi.DeviceDesc::new("general/frog-ferry", validation=true, headless=!show_window),
     )
     let renderer = @t3d.Renderer3D::new(dev)
-    let g2d = @g2d.Renderer2D::new(dev)
+    let g2d = @t2d.Renderer2D::new(dev)
     let scene = @t3d.Scene::new()
     let theme = lagoon_theme()
     let pond = PondData::generate()
@@ -504,7 +504,7 @@ pub async fn run() -> Unit {
       g2d.render_offscreen(
         rt,
         hud,
-        clear_color=@g2d.Color::transparent(),
+        clear_color=@t2d.Color::transparent(),
         load_op=@rhi.LoadOp::Load,
       )
       let mixed = rt.readback()
@@ -636,7 +636,7 @@ pub async fn run() -> Unit {
           cmd,
           sc,
           hud,
-          clear_color=@g2d.Color::transparent(),
+          clear_color=@t2d.Color::transparent(),
         )
         sc.end_frame(cmd)
       }

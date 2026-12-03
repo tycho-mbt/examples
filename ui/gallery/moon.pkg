@@ -1,6 +1,6 @@
 import {
   "laplaceliu/tycho/rhi" @rhi,
-  "laplaceliu/tycho_2d" @g2d,
+  "laplaceliu/tycho_2d" @t2d,
   "laplaceliu/tycho_ui" @ui,
   "laplaceliu/tycho_examples/exwin" @exwin,
   "laplaceliu/tycho_examples/fonts" @fonts,

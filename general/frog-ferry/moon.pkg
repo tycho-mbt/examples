@@ -5,7 +5,7 @@ import {
   "laplaceliu/tycho/rhi" @rhi,
   "laplaceliu/tycho/plat" @plat,
   "laplaceliu/tycho_image" @image,
-  "laplaceliu/tycho_2d" @g2d,
+  "laplaceliu/tycho_2d" @t2d,
   "laplaceliu/tycho_3d" @t3d,
   "laplaceliu/tycho_geometry" @tgeo,
   "laplaceliu/tycho_math" @tmath,

@@ -17,15 +17,15 @@ const CS_H : Int = 420
 
 ///|
 /// Gradient endpoints (straight sRGB).
-let cs_red : @g2d.Color = @g2d.Color::rgb(0.8, 0.05, 0.1)
+let cs_red : @t2d.Color = @t2d.Color::rgb(0.8, 0.05, 0.1)
 
 ///|
-let cs_green : @g2d.Color = @g2d.Color::rgb(0.1, 0.8, 0.15)
+let cs_green : @t2d.Color = @t2d.Color::rgb(0.1, 0.8, 0.15)
 
 ///|
 /// Row layout: 4 gradient bands of 64px height with 24px margins.
-fn cs_row_rect(index : Int) -> @g2d.Rect {
-  @g2d.Rect::new(
+fn cs_row_rect(index : Int) -> @t2d.Rect {
+  @t2d.Rect::new(
     40.0,
     40.0 + Float::from_int(index) * 88.0,
     560.0,
@@ -34,29 +34,29 @@ fn cs_row_rect(index : Int) -> @g2d.Rect {
 }
 
 ///|
-fn build_scene(bg : @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_scene(bg : @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
-  let spaces : Array[@g2d.GradientColorSpace] = [
-    @g2d.GradientColorSpace::SRGB,
-    @g2d.GradientColorSpace::SRGBLinear,
-    @g2d.GradientColorSpace::Oklab,
-    @g2d.GradientColorSpace::Oklch,
+  let spaces : Array[@t2d.GradientColorSpace] = [
+    @t2d.GradientColorSpace::SRGB,
+    @t2d.GradientColorSpace::SRGBLinear,
+    @t2d.GradientColorSpace::Oklab,
+    @t2d.GradientColorSpace::Oklch,
   ]
   for i = 0; i < spaces.length(); i = i + 1 {
     let r = cs_row_rect(i)
     let stops = [
-      @g2d.GradientStop::new(0.0, cs_red),
-      @g2d.GradientStop::new(1.0, cs_green),
+      @t2d.GradientStop::new(0.0, cs_red),
+      @t2d.GradientStop::new(1.0, cs_green),
     ]
-    let paint = @g2d.Paint::new(
+    let paint = @t2d.Paint::new(
       shader=
-        @g2d.Shader2D::LinearGradientIn(
+        @t2d.Shader2D::LinearGradientIn(
           spaces[i],
-          @g2d.Point::new(r.x, r.y + r.height * 0.5),
-          @g2d.Point::new(r.right(), r.y + r.height * 0.5),
+          @t2d.Point::new(r.x, r.y + r.height * 0.5),
+          @t2d.Point::new(r.right(), r.y + r.height * 0.5),
           stops,
-          @g2d.TileMode::Clamp,
+          @t2d.TileMode::Clamp,
         ),
     )
     c.draw_rect(r, paint)
@@ -81,8 +81,8 @@ pub async fn run() -> Unit {
     let opts = @exwin.Options::parse("2d/color-space")
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
-    let bg = @g2d.Color::from_rgba8(12, 14, 20)
-    let renderer = @g2d.Renderer2D::new(dev)
+    let bg = @t2d.Color::from_rgba8(12, 14, 20)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(CS_W, CS_H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dl = build_scene(bg)
     renderer.render_offscreen(rt, dl, clear_color=bg)
@@ -92,11 +92,11 @@ pub async fn run() -> Unit {
     // Every row's horizontal midpoint must match the CPU interpolation model.
     // Endpoints are exact in every space (asserted below), and the midpoint
     // exercises the full decode -> space -> encode round trip in the shader.
-    let spaces : Array[@g2d.GradientColorSpace] = [
-      @g2d.GradientColorSpace::SRGB,
-      @g2d.GradientColorSpace::SRGBLinear,
-      @g2d.GradientColorSpace::Oklab,
-      @g2d.GradientColorSpace::Oklch,
+    let spaces : Array[@t2d.GradientColorSpace] = [
+      @t2d.GradientColorSpace::SRGB,
+      @t2d.GradientColorSpace::SRGBLinear,
+      @t2d.GradientColorSpace::Oklab,
+      @t2d.GradientColorSpace::Oklch,
     ]
     let mut all_ok = true
     let mut first_bad = -1
@@ -105,7 +105,7 @@ pub async fn run() -> Unit {
       let mid_x = (r.x + r.width * 0.5).to_int()
       let mid_y = (r.y + r.height * 0.5).to_int()
       let got = px_at(px, CS_W, mid_x, mid_y)
-      let want = spaces[i].interpolate_color(@g2d.ColorSpace::SRGB, cs_red, cs_green, 0.5)
+      let want = spaces[i].interpolate_color(@t2d.ColorSpace::SRGB, cs_red, cs_green, 0.5)
       let f = fn(v : Float) -> Int { (v * 255.0 + 0.5).to_int() }
       let er = f(want.r)
       let eg = f(want.g)

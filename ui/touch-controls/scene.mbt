@@ -11,7 +11,7 @@ fn build_ui(
   brightness : @ui.Signal[Float],
   haptics : @ui.Signal[Bool],
   chip : @ui.Signal[Int],
-  font : @g2d.FontFace,
+  font : @t2d.FontFace,
 ) -> @ui.Widget {
   @ui.builder(tag=1, fn(ctx) {
     let th = @ui.ThemeData::dark(font~)
@@ -83,9 +83,9 @@ pub async fn run() -> Unit {
   try {
     let opts = @exwin.Options::parse("ui/touch-controls")
     let dev = @exwin_rhi.open_device(opts)
-    let font = match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
+    let font = match @t2d.FontFace::from_ttf_bytes(@fonts.latin()) {
       Some(f) => f
-      None => @g2d.FontFace::builtin()
+      None => @t2d.FontFace::builtin()
     }
     let counter = @ui.Signal::new(0)
     let brightness = @ui.Signal::new((0.5 : Float))
@@ -112,7 +112,7 @@ pub async fn run() -> Unit {
     let slider_ok = (brightness.peek() - (0.5 : Float)).abs() < (0.12 : Float)
     let _ = tester.pump_frame()
 
-    let renderer = @g2d.Renderer2D::new(dev)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     tester.render_to_texture(
       renderer,

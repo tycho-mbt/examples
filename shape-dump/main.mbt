@@ -28,7 +28,7 @@ fn main {
     (48.0 : Float)
   }
   let bytes = @image.read_file_bytes(font_path)
-  let font = match @g2d.FontFace::from_ttf_bytes(bytes) {
+  let font = match @t2d.FontFace::from_ttf_bytes(bytes) {
     Some(f) => f
     None => {
       println("{\"error\":\"failed to parse font\"}")
@@ -39,10 +39,10 @@ fn main {
   if args.length() >= 5 {
     font.set_variation("wght", Float::from_int(parse_uint(args[4])))
   }
-  let para = @g2d.ParagraphBuilder::new()
+  let para = @t2d.ParagraphBuilder::new()
     .add_text(
       text,
-      style=@g2d.TextStyle::new(font=font, font_size=size),
+      style=@t2d.TextStyle::new(font=font, font_size=size),
     )
     .build()
   para.layout((1.0e9 : Float))

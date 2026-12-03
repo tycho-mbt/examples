@@ -33,46 +33,46 @@ fn pixel_at(
 }
 
 ///|
-fn build_hud() -> @g2d.DisplayList {
-  let canvas = @g2d.Canvas::new()
+fn build_hud() -> @t2d.DisplayList {
+  let canvas = @t2d.Canvas::new()
   // Status panel.
-  let panel = @g2d.RRect::uniform(
-    @g2d.Rect::new(24.0, 24.0, 320.0, 116.0),
+  let panel = @t2d.RRect::uniform(
+    @t2d.Rect::new(24.0, 24.0, 320.0, 116.0),
     12.0,
   )
   canvas.draw_rrect(
     panel,
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(16, 36, 88, a=210)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(16, 36, 88, a=210)),
   )
   canvas.draw_rrect(
     panel,
-    @g2d.Paint::stroke(@g2d.Color::from_rgba8(120, 200, 255, a=230), 2.0),
+    @t2d.Paint::stroke(@t2d.Color::from_rgba8(120, 200, 255, a=230), 2.0),
   )
   // Two bars inside the panel.
   canvas.draw_rect(
-    @g2d.Rect::new(44.0, 96.0, 240.0, 18.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(30, 60, 120, a=220)),
+    @t2d.Rect::new(44.0, 96.0, 240.0, 18.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(30, 60, 120, a=220)),
   )
   canvas.draw_rect(
-    @g2d.Rect::new(44.0, 96.0, 160.0, 18.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(80, 220, 140, a=240)),
+    @t2d.Rect::new(44.0, 96.0, 160.0, 18.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(80, 220, 140, a=240)),
   )
   // Crosshair.
-  let white = @g2d.Color::from_rgba8(255, 255, 255, a=225)
+  let white = @t2d.Color::from_rgba8(255, 255, 255, a=225)
   canvas.draw_line(
-    @g2d.Point::new(400.0, 284.0),
-    @g2d.Point::new(400.0, 316.0),
-    @g2d.Paint::stroke(white, 2.0),
+    @t2d.Point::new(400.0, 284.0),
+    @t2d.Point::new(400.0, 316.0),
+    @t2d.Paint::stroke(white, 2.0),
   )
   canvas.draw_line(
-    @g2d.Point::new(384.0, 300.0),
-    @g2d.Point::new(416.0, 300.0),
-    @g2d.Paint::stroke(white, 2.0),
+    @t2d.Point::new(384.0, 300.0),
+    @t2d.Point::new(416.0, 300.0),
+    @t2d.Paint::stroke(white, 2.0),
   )
   // Bottom status bar.
   canvas.draw_rect(
-    @g2d.Rect::new(0.0, 560.0, 800.0, 40.0),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(8, 12, 20, a=190)),
+    @t2d.Rect::new(0.0, 560.0, 800.0, 40.0),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(8, 12, 20, a=190)),
   )
   canvas.finish()
 }
@@ -84,7 +84,7 @@ pub async fn run() -> Unit {
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
     let renderer = @t3d.Renderer3D::new(dev)
-    let g2d = @g2d.Renderer2D::new(dev)
+    let g2d = @t2d.Renderer2D::new(dev)
     let scene = @t3d.Scene::new()
 
     let sphere = renderer.upload_mesh(
@@ -151,7 +151,7 @@ pub async fn run() -> Unit {
       g2d.render_offscreen(
         rt,
         hud,
-        clear_color=@g2d.Color::transparent(),
+        clear_color=@t2d.Color::transparent(),
         load_op=@rhi.LoadOp::Load,
       )
       let mixed = @exwin_rhi.read_texture(rt)
@@ -213,7 +213,7 @@ pub async fn run() -> Unit {
           cmd,
           sc,
           hud,
-          clear_color=@g2d.Color::transparent(),
+          clear_color=@t2d.Color::transparent(),
         )
         sc.end_frame(cmd)
       }

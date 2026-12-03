@@ -2,7 +2,7 @@ import {
   "laplaceliu/tycho/rhi" @rhi,
   "laplaceliu/tycho_examples/exwin" @exwin,
   "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
-  "laplaceliu/tycho_2d" @g2d,
+  "laplaceliu/tycho_2d" @t2d,
 }
 
 pkgtype(kind: "library")

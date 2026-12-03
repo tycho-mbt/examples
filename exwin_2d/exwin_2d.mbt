@@ -17,11 +17,11 @@
 /// preserving aspect and centring it. Returns `dl` untouched when the two sizes
 /// already match, so the common 800x600 case allocates nothing.
 pub fn fit(
-  dl : @g2d.DisplayList,
+  dl : @t2d.DisplayList,
   width : Int,
   height : Int,
   sc : @rhi.Swapchain,
-) -> @g2d.DisplayList {
+) -> @t2d.DisplayList {
   if width <= 0 || height <= 0 {
     return dl
   }
@@ -31,7 +31,7 @@ pub fn fit(
   if dw == width && dh == height {
     return dl
   }
-  let c = @g2d.Canvas::new()
+  let c = @t2d.Canvas::new()
   c.translate(
     Float::from_int((dst_w - dw) / 2),
     Float::from_int((dst_h - dh) / 2),

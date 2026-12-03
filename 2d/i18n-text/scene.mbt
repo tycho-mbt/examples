@@ -6,11 +6,11 @@
 // Indic clusters are still future work.
 
 ///|
-fn load_font(bytes : Bytes) -> @g2d.FontFace? {
+fn load_font(bytes : Bytes) -> @t2d.FontFace? {
   if bytes.length() == 0 {
     return None
   }
-  @g2d.FontFace::from_ttf_bytes(bytes)
+  @t2d.FontFace::from_ttf_bytes(bytes)
 }
 
 ///|
@@ -27,57 +27,57 @@ pub async fn run() -> Unit {
         let dev = @exwin_rhi.open_device(opts)
         let w = 800
         let h = 600
-        let bg = @g2d.Color::from_rgba8(18, 22, 34)
-        let fallback_faces : Array[@g2d.FontFace] = [cjk_f, emoji_f]
+        let bg = @t2d.Color::from_rgba8(18, 22, 34)
+        let fallback_faces : Array[@t2d.FontFace] = [cjk_f, emoji_f]
         match deva {
           Some(df) => fallback_faces.push(df)
           None => ()
         }
-        let chain = @g2d.FontFallbackChain::new(
+        let chain = @t2d.FontFallbackChain::new(
           latin_f,
           fallbacks=fallback_faces,
         )
-        let mk_style = fn(size : Float, color : @g2d.Color) {
-          @g2d.TextStyle::new(
+        let mk_style = fn(size : Float, color : @t2d.Color) {
+          @t2d.TextStyle::new(
             font=latin_f,
             font_size=size,
             color=color,
             fallback=chain,
           )
         }
-        let p1 = @g2d.ParagraphBuilder::new()
+        let p1 = @t2d.ParagraphBuilder::new()
           .add_text(
             "Latin fi 世界 😀",
-            style=mk_style((64.0 : Float), @g2d.Color::from_rgba8(225, 235, 250)),
+            style=mk_style((64.0 : Float), @t2d.Color::from_rgba8(225, 235, 250)),
           )
           .build()
-        let p2 = @g2d.ParagraphBuilder::new()
+        let p2 = @t2d.ParagraphBuilder::new()
           .add_text(
             "שלום עולם",
-            style=mk_style((40.0 : Float), @g2d.Color::from_rgba8(250, 225, 170)),
+            style=mk_style((40.0 : Float), @t2d.Color::from_rgba8(250, 225, 170)),
           )
           .build()
-        let p3 = @g2d.ParagraphBuilder::new()
+        let p3 = @t2d.ParagraphBuilder::new()
           .add_text(
             "سلام عليكم",
-            style=mk_style((40.0 : Float), @g2d.Color::from_rgba8(170, 235, 210)),
+            style=mk_style((40.0 : Float), @t2d.Color::from_rgba8(170, 235, 210)),
           )
           .build()
-        let p4 = @g2d.ParagraphBuilder::new(
-          style=@g2d.ParagraphStyle::new(align=@g2d.TextAlign::Justify),
+        let p4 = @t2d.ParagraphBuilder::new(
+          style=@t2d.ParagraphStyle::new(align=@t2d.TextAlign::Justify),
         )
           .add_text(
             "The quick brown fox jumps over the lazy dog. Justified selection demo across two lines.",
-            style=mk_style((24.0 : Float), @g2d.Color::from_rgba8(210, 218, 230)),
+            style=mk_style((24.0 : Float), @t2d.Color::from_rgba8(210, 218, 230)),
           )
           .build()
-        let p5 = @g2d.ParagraphBuilder::new()
+        let p5 = @t2d.ParagraphBuilder::new()
           .add_text(
             "Synthetic bold + italic fi",
-            style=@g2d.TextStyle::new(
+            style=@t2d.TextStyle::new(
               font=latin_f,
               font_size=(32.0 : Float),
-              color=@g2d.Color::from_rgba8(200, 215, 240),
+              color=@t2d.Color::from_rgba8(200, 215, 240),
               bold=true,
               italic=true,
               fallback=chain,
@@ -90,13 +90,13 @@ pub async fn run() -> Unit {
         p4.layout((736.0 : Float))
         p5.layout((736.0 : Float))
         let mut deva_ok = true
-        let mut p6 : @g2d.Paragraph? = None
+        let mut p6 : @t2d.Paragraph? = None
         match deva {
           Some(_) => {
-            let para = @g2d.ParagraphBuilder::new()
+            let para = @t2d.ParagraphBuilder::new()
               .add_text(
                 "नमस्ते दुनिया",
-                style=mk_style((36.0 : Float), @g2d.Color::from_rgba8(240, 200, 170)),
+                style=mk_style((36.0 : Float), @t2d.Color::from_rgba8(240, 200, 170)),
               )
               .build()
             para.layout((736.0 : Float))
@@ -115,26 +115,26 @@ pub async fn run() -> Unit {
           255, 130, 40, 255, 40, 180, 255, 255, 255, 220, 80, 255, 80, 220,
           120, 255,
         ]
-        let inline_img = @g2d.Image2D::from_bytes(2,
+        let inline_img = @t2d.Image2D::from_bytes(2,
           2,
           Bytes::from_array(inline_px),
         )
-        let p7 = @g2d.ParagraphBuilder::new()
+        let p7 = @t2d.ParagraphBuilder::new()
           .add_text(
             "Inline ",
-            style=mk_style((22.0 : Float), @g2d.Color::from_rgba8(210, 220, 235)),
+            style=mk_style((22.0 : Float), @t2d.Color::from_rgba8(210, 220, 235)),
           )
           .add_inline_image(inline_img, (22.0 : Float), (22.0 : Float))
           .add_text(
             " image",
-            style=mk_style((22.0 : Float), @g2d.Color::from_rgba8(210, 220, 235)),
+            style=mk_style((22.0 : Float), @t2d.Color::from_rgba8(210, 220, 235)),
           )
           .build()
         p7.layout((736.0 : Float))
-        let p8 = @g2d.ParagraphBuilder::new()
+        let p8 = @t2d.ParagraphBuilder::new()
           .add_text(
             "Text on a curved path",
-            style=mk_style((18.0 : Float), @g2d.Color::from_rgba8(150, 220, 255)),
+            style=mk_style((18.0 : Float), @t2d.Color::from_rgba8(150, 220, 255)),
           )
           .build()
         p8.layout((736.0 : Float))
@@ -149,43 +149,43 @@ pub async fn run() -> Unit {
           found
         }
 
-        let c = @g2d.Canvas::new()
+        let c = @t2d.Canvas::new()
         c.clear(bg)
         let p4_y = (480.0 : Float)
-        let sel = @g2d.Color::rgba((0.25 : Float), (0.48 : Float), (0.95 : Float), (0.35 : Float))
+        let sel = @t2d.Color::rgba((0.25 : Float), (0.48 : Float), (0.95 : Float), (0.35 : Float))
         for r in p4.get_boxes_for_range(4, 20) {
           c.draw_rect(
-            @g2d.Rect::new(
+            @t2d.Rect::new(
               (32.0 : Float) + r.x,
               p4_y + r.y,
               r.width,
               r.height,
             ),
-            @g2d.Paint::fill(sel),
+            @t2d.Paint::fill(sel),
           )
         }
-        let caret = p4.get_caret_rect(@g2d.TextPosition::new(20, 0))
+        let caret = p4.get_caret_rect(@t2d.TextPosition::new(20, 0))
         c.draw_rect(
-          @g2d.Rect::new(
+          @t2d.Rect::new(
             (32.0 : Float) + caret.x,
             p4_y + caret.y,
             (2.0 : Float),
             caret.height,
           ),
-          @g2d.Paint::fill(@g2d.Color::from_rgba8(120, 190, 255)),
+          @t2d.Paint::fill(@t2d.Color::from_rgba8(120, 190, 255)),
         )
-        c.draw_paragraph(p1, @g2d.Point::new((32.0 : Float), (30.0 : Float)))
-        c.draw_paragraph(p2, @g2d.Point::new((32.0 : Float), (140.0 : Float)))
-        c.draw_paragraph(p3, @g2d.Point::new((32.0 : Float), (250.0 : Float)))
-        c.draw_paragraph(p5, @g2d.Point::new((32.0 : Float), (332.0 : Float)))
+        c.draw_paragraph(p1, @t2d.Point::new((32.0 : Float), (30.0 : Float)))
+        c.draw_paragraph(p2, @t2d.Point::new((32.0 : Float), (140.0 : Float)))
+        c.draw_paragraph(p3, @t2d.Point::new((32.0 : Float), (250.0 : Float)))
+        c.draw_paragraph(p5, @t2d.Point::new((32.0 : Float), (332.0 : Float)))
         match p6 {
           Some(para) =>
-            c.draw_paragraph(para, @g2d.Point::new((32.0 : Float), (372.0 : Float)))
+            c.draw_paragraph(para, @t2d.Point::new((32.0 : Float), (372.0 : Float)))
           None => ()
         }
-        c.draw_paragraph(p7, @g2d.Point::new((32.0 : Float), (430.0 : Float)))
-        c.draw_paragraph(p4, @g2d.Point::new((32.0 : Float), p4_y))
-        let tp = @g2d.PathBuilder::new()
+        c.draw_paragraph(p7, @t2d.Point::new((32.0 : Float), (430.0 : Float)))
+        c.draw_paragraph(p4, @t2d.Point::new((32.0 : Float), p4_y))
+        let tp = @t2d.PathBuilder::new()
           .move_to((40.0 : Float), (560.0 : Float))
           .cubic_to(
             (220.0 : Float),
@@ -199,15 +199,15 @@ pub async fn run() -> Unit {
         c.draw_text_on_path(
           p8,
           tp,
-          @g2d.Paint::fill(@g2d.Color::from_rgba8(150, 220, 255)),
+          @t2d.Paint::fill(@t2d.Color::from_rgba8(150, 220, 255)),
         )
 
         let dl = c.finish()
-        let renderer = @g2d.Renderer2D::new(dev)
+        let renderer = @t2d.Renderer2D::new(dev)
         renderer.set_png_decoder(fn(png) {
           try {
             let img = @image.decode_rgba(png)
-            Some(@g2d.DecodedImage::new(img.width, img.height, img.data))
+            Some(@t2d.DecodedImage::new(img.width, img.height, img.data))
           } catch {
             _ => None
           }

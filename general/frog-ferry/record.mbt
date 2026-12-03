@@ -280,7 +280,7 @@ pub fn record_sequence(
   frames : Int,
   dev : @rhi.Device,
   renderer : @t3d.Renderer3D,
-  g2d : @g2d.Renderer2D,
+  g2d : @t2d.Renderer2D,
   scene : @t3d.Scene,
   theme : Theme,
   game : Game,
@@ -336,7 +336,7 @@ pub fn record_sequence(
     g2d.render_offscreen(
       rt,
       hud,
-      clear_color=@g2d.Color::transparent(),
+      clear_color=@t2d.Color::transparent(),
       load_op=@rhi.LoadOp::Load,
     )
     let px = rt.readback()

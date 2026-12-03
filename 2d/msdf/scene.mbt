@@ -68,28 +68,28 @@ fn windowed_ssim61(
 
 ///|
 fn render_at(
-  font : @g2d.FontFace,
+  font : @t2d.FontFace,
   size : Float,
   w : Int,
   h : Int,
-  bg : @g2d.Color,
-) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+  bg : @t2d.Color,
+) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   c.clear(bg)
-  let para = @g2d.ParagraphBuilder::new()
+  let para = @t2d.ParagraphBuilder::new()
     .add_text(
       "MSDF Aa 0123",
-      style=@g2d.TextStyle::new(
+      style=@t2d.TextStyle::new(
         font=font,
         font_size=size,
-        color=@g2d.Color::white(),
+        color=@t2d.Color::white(),
       ),
     )
     .build()
   para.layout(Float::from_int(w - 48))
   c.draw_paragraph(
     para,
-    @g2d.Point::new(
+    @t2d.Point::new(
       (24.0 : Float),
       Float::from_int(h) / 2.0 - size / 2.0,
     ),
@@ -107,7 +107,7 @@ pub async fn run() -> Unit {
       println("[2d/msdf] SKIP — DejaVuSans not found (set TYCHO_FONT_DIR)")
       return
     }
-    let font = match @g2d.FontFace::from_ttf_bytes(bytes) {
+    let font = match @t2d.FontFace::from_ttf_bytes(bytes) {
       Some(f) => f
       None => {
         println("[2d/msdf] FAIL — DejaVuSans could not be parsed")
@@ -117,8 +117,8 @@ pub async fn run() -> Unit {
     let dev = @exwin_rhi.open_device(opts)
     let w = 800
     let h = 600
-    let bg = @g2d.Color::from_rgba8(16, 20, 30)
-    let renderer = @g2d.Renderer2D::new(dev)
+    let bg = @t2d.Color::from_rgba8(16, 20, 30)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     renderer.set_msdf_min_size((8.0 : Float))
 

@@ -18,12 +18,12 @@ const BOUNDARY_SLOP : Float = 0.75
 ///|
 struct OpCase {
   name : String
-  op : @g2d.PathOp
+  op : @t2d.PathOp
 }
 
 ///|
-fn star(cx : Float, cy : Float, r : Float, spokes : Int, phase : Float) -> @g2d.Path {
-  let pb = @g2d.PathBuilder::new()
+fn star(cx : Float, cy : Float, r : Float, spokes : Int, phase : Float) -> @t2d.Path {
+  let pb = @t2d.PathBuilder::new()
   let r_in = r * (0.45 : Float)
   for k = 0; k < spokes * 2; k = k + 1 {
     let ang = PI_TO * Float::from_int(k) / Float::from_int(spokes) + phase
@@ -42,8 +42,8 @@ fn star(cx : Float, cy : Float, r : Float, spokes : Int, phase : Float) -> @g2d.
 ///|
 // Five-lobed self-intersecting star polygon (every 2nd vertex connected):
 // winding is 2 in the middle, which is exactly what NonZero is for.
-fn pentagram(cx : Float, cy : Float, r : Float) -> @g2d.Path {
-  let pb = @g2d.PathBuilder::new()
+fn pentagram(cx : Float, cy : Float, r : Float) -> @t2d.Path {
+  let pb = @t2d.PathBuilder::new()
   for k = 0; k < 5; k = k + 1 {
     let idx = (k * 2) % 5
     let ang = PI_TO * (0.5 : Float) +
@@ -60,8 +60,8 @@ fn pentagram(cx : Float, cy : Float, r : Float) -> @g2d.Path {
 }
 
 ///|
-fn bowtie(cx : Float, cy : Float, r : Float) -> @g2d.Path {
-  @g2d.PathBuilder::new()
+fn bowtie(cx : Float, cy : Float, r : Float) -> @t2d.Path {
+  @t2d.PathBuilder::new()
     .move_to(cx - r, cy - r)
     .line_to(cx + r, cy + r)
     .line_to(cx + r, cy - r)
@@ -71,19 +71,19 @@ fn bowtie(cx : Float, cy : Float, r : Float) -> @g2d.Path {
 }
 
 ///|
-fn ring(cx : Float, cy : Float, r : Float) -> @g2d.Path {
-  @g2d.PathBuilder::new()
+fn ring(cx : Float, cy : Float, r : Float) -> @t2d.Path {
+  @t2d.PathBuilder::new()
     .add_circle(cx, cy, r)
     .add_circle(cx, cy, r * (0.55 : Float))
-    .build(fill_rule=@g2d.FillRule::EvenOdd)
+    .build(fill_rule=@t2d.FillRule::EvenOdd)
 }
 
 ///|
-fn blobs() -> Array[(@g2d.Path, String)] {
+fn blobs() -> Array[(@t2d.Path, String)] {
   [
     (
-      @g2d.PathBuilder::new()
-      .add_rect(@g2d.Rect::new((30.0 : Float), (30.0 : Float), (150.0 : Float), (110.0 : Float)))
+      @t2d.PathBuilder::new()
+      .add_rect(@t2d.Rect::new((30.0 : Float), (30.0 : Float), (150.0 : Float), (110.0 : Float)))
       .build(),
       "rect",
     ),
@@ -92,10 +92,10 @@ fn blobs() -> Array[(@g2d.Path, String)] {
     (bowtie((110.0 : Float), (90.0 : Float), (60.0 : Float)), "bowtie"),
     (ring((110.0 : Float), (90.0 : Float), (65.0 : Float)), "ring"),
     (
-      @g2d.PathBuilder::new()
+      @t2d.PathBuilder::new()
       .add_rrect(
-        @g2d.RRect::uniform(
-          @g2d.Rect::new((50.0 : Float), (35.0 : Float), (130.0 : Float), (100.0 : Float)),
+        @t2d.RRect::uniform(
+          @t2d.Rect::new((50.0 : Float), (35.0 : Float), (130.0 : Float), (100.0 : Float)),
           (24.0 : Float),
         ),
       )
@@ -108,22 +108,22 @@ fn blobs() -> Array[(@g2d.Path, String)] {
 ///|
 fn op_cases() -> Array[OpCase] {
   [
-    { name: "union", op: @g2d.PathOp::Union },
-    { name: "intersect", op: @g2d.PathOp::Intersect },
-    { name: "difference", op: @g2d.PathOp::Difference },
-    { name: "xor", op: @g2d.PathOp::Xor },
-    { name: "reverse", op: @g2d.PathOp::ReverseDifference },
+    { name: "union", op: @t2d.PathOp::Union },
+    { name: "intersect", op: @t2d.PathOp::Intersect },
+    { name: "difference", op: @t2d.PathOp::Difference },
+    { name: "xor", op: @t2d.PathOp::Xor },
+    { name: "reverse", op: @t2d.PathOp::ReverseDifference },
   ]
 }
 
 ///|
-fn expected_membership(in_a : Bool, in_b : Bool, op : @g2d.PathOp) -> Bool {
+fn expected_membership(in_a : Bool, in_b : Bool, op : @t2d.PathOp) -> Bool {
   match op {
-    @g2d.PathOp::Union => in_a || in_b
-    @g2d.PathOp::Intersect => in_a && in_b
-    @g2d.PathOp::Difference => in_a && !in_b
-    @g2d.PathOp::Xor => in_a != in_b
-    @g2d.PathOp::ReverseDifference => in_b && !in_a
+    @t2d.PathOp::Union => in_a || in_b
+    @t2d.PathOp::Intersect => in_a && in_b
+    @t2d.PathOp::Difference => in_a && !in_b
+    @t2d.PathOp::Xor => in_a != in_b
+    @t2d.PathOp::ReverseDifference => in_b && !in_a
   }
 }
 
@@ -132,13 +132,13 @@ fn expected_membership(in_a : Bool, in_b : Bool, op : @g2d.PathOp) -> Bool {
 // ignore samples that sit on a boundary where a polygonal result may legally
 // land on the other side.
 fn near_boundary(
-  paths : Array[@g2d.Path],
+  paths : Array[@t2d.Path],
   x : Float,
   y : Float,
   slop : Float,
 ) -> Bool {
   for p in paths {
-    let contours = @g2d.flatten_path_contours(p, @g2d.Matrix3::identity(), tolerance=(0.2 : Float))
+    let contours = @t2d.flatten_path_contours(p, @t2d.Matrix3::identity(), tolerance=(0.2 : Float))
     for pair in contours {
       let pts = pair.0
       let n = pts.length()
@@ -183,14 +183,14 @@ struct OpStats {
 }
 
 ///|
-fn verify(a : @g2d.Path, b : @g2d.Path) -> OpStats {
+fn verify(a : @t2d.Path, b : @t2d.Path) -> OpStats {
   let stats : OpStats = { cases: 0, checks: 0, mismatches: 0, empty_results: 0, self_intersecting: 0 }
   let slop = BOUNDARY_SLOP
   for c in op_cases() {
     stats.cases = stats.cases + 1
     let result = match a.op(b, c.op) {
       Some(r) => r
-      None => @g2d.PathBuilder::new().build()
+      None => @t2d.PathBuilder::new().build()
     }
     if result.is_empty() {
       stats.empty_results = stats.empty_results + 1
@@ -220,9 +220,9 @@ fn verify(a : @g2d.Path, b : @g2d.Path) -> OpStats {
 }
 
 ///|
-fn build_scene(w : Int, h : Int) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
-  c.clear(@g2d.Color::from_rgba8(16, 18, 26))
+fn build_scene(w : Int, h : Int) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
+  c.clear(@t2d.Color::from_rgba8(16, 18, 26))
   let shapes = blobs()
   let cols = 4
   let cw = Float::from_int(w) / Float::from_int(cols)
@@ -239,9 +239,9 @@ fn build_scene(w : Int, h : Int) -> @g2d.DisplayList {
     let tint = 90 + (i * 47) % 140
     c.draw_path(
       p.translated(dx, dy),
-      @g2d.Paint::new(
-        color=@g2d.Color::from_rgba8(tint, 200 - tint % 90, 210),
-        style=@g2d.PaintStyle::Stroke,
+      @t2d.Paint::new(
+        color=@t2d.Color::from_rgba8(tint, 200 - tint % 90, 210),
+        style=@t2d.PaintStyle::Stroke,
         stroke_width=(1.5 : Float),
       ),
     )
@@ -253,7 +253,7 @@ fn build_scene(w : Int, h : Int) -> @g2d.DisplayList {
       Some(combined) =>
         c.draw_path(
           combined.translated(dx, dy),
-          @g2d.Paint::fill(@g2d.Color::from_rgba8(240, 180, 90).with_alpha((0.35 : Float))),
+          @t2d.Paint::fill(@t2d.Color::from_rgba8(240, 180, 90).with_alpha((0.35 : Float))),
         )
       None => ()
     }
@@ -268,7 +268,7 @@ pub async fn run() -> Unit {
     let dev = @exwin_rhi.open_device(opts)
     let w = 900
     let h = 620
-    let bg = @g2d.Color::from_rgba8(16, 18, 26)
+    let bg = @t2d.Color::from_rgba8(16, 18, 26)
     // Full pairwise torture: 6 shapes x 6 shapes x 5 ops.
     let shapes = blobs()
     let total : OpStats = {
@@ -297,7 +297,7 @@ pub async fn run() -> Unit {
       "{\"cases\":\{total.cases},\"samples\":\{total.checks},\"mismatches\":\{total.mismatches},\"mismatch_ratio\":\{ratio},\"empty_results\":\{total.empty_results},\"self_intersecting\":\{total.self_intersecting}}",
     )
     let dl = build_scene(w, h)
-    let renderer = @g2d.Renderer2D::new(dev, max_path_verts_per_frame=262144)
+    let renderer = @t2d.Renderer2D::new(dev, max_path_verts_per_frame=262144)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     renderer.render_offscreen(rt, dl, clear_color=bg)
     let px = @exwin_rhi.try_read_texture(rt, budget_ms=20000)

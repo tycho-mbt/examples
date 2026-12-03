@@ -6,7 +6,7 @@
 // - Headless pixel assertions + --screenshot <path> + --window preview.
 
 ///|
-fn make_badge_image() -> @g2d.Image2D {
+fn make_badge_image() -> @t2d.Image2D {
   let w = 32
   let h = 32
   let px = Array::make(w * h * 4, (0 : Byte))
@@ -20,13 +20,13 @@ fn make_badge_image() -> @g2d.Image2D {
       px[i + 3] = (255 : Byte)
     }
   }
-  @g2d.Image2D::from_bytes(w, h, Bytes::from_array(px[:]))
+  @t2d.Image2D::from_bytes(w, h, Bytes::from_array(px[:]))
 }
 
 ///|
 // 128x128 one-pixel checkerboard. Drawn 4x minified it must resolve to a smooth
 // gray via the mip chain (aliases to black/white without mipmaps).
-fn make_checker_image() -> @g2d.Image2D {
+fn make_checker_image() -> @t2d.Image2D {
   let w = 128
   let h = 128
   let px = Array::make(w * h * 4, (0 : Byte))
@@ -40,7 +40,7 @@ fn make_checker_image() -> @g2d.Image2D {
       px[i + 3] = (255 : Byte)
     }
   }
-  @g2d.Image2D::from_bytes(w, h, Bytes::from_array(px[:]))
+  @t2d.Image2D::from_bytes(w, h, Bytes::from_array(px[:]))
 }
 
 ///|
@@ -50,10 +50,10 @@ fn sin_cos_showcase(theta : Double) -> (Double, Double) {
 }
 
 ///|
-fn build_star_path(cx : Float, cy : Float, r : Float) -> @g2d.Path {
+fn build_star_path(cx : Float, cy : Float, r : Float) -> @t2d.Path {
   // 5-point self-intersecting star: vertices connect every 2nd point (0 -> 2 -> 4 -> 1 -> 3 -> 0)
   // so EvenOdd produces a crisp hollow center pentagon!
-  let pb = @g2d.PathBuilder::new()
+  let pb = @t2d.PathBuilder::new()
   let two_pi = 6.283185307179586
   let order : FixedArray[Int] = [0, 2, 4, 1, 3]
   for k = 0; k < 5; k = k + 1 {
@@ -68,12 +68,12 @@ fn build_star_path(cx : Float, cy : Float, r : Float) -> @g2d.Path {
       let _ = pb.line_to(vx, vy)
     }
   }
-  pb.close().build(fill_rule=@g2d.FillRule::EvenOdd)
+  pb.close().build(fill_rule=@t2d.FillRule::EvenOdd)
 }
 
 ///|
-fn build_wave_path(x0 : Float, y0 : Float) -> @g2d.Path {
-  @g2d.PathBuilder::new()
+fn build_wave_path(x0 : Float, y0 : Float) -> @t2d.Path {
+  @t2d.PathBuilder::new()
     .move_to(x0, y0)
     .cubic_to(x0 + (45.0 : Float), y0 - (55.0 : Float), x0 + (95.0 : Float), y0 + (55.0 : Float), x0 + (145.0 : Float), y0 - (10.0 : Float))
     .build()
@@ -81,39 +81,39 @@ fn build_wave_path(x0 : Float, y0 : Float) -> @g2d.Path {
 
 ///|
 fn build_scene(
-  font : @g2d.FontFace,
-  badge : @g2d.Image2D,
-  checker : @g2d.Image2D,
-) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
-  let bg = @g2d.Color::from_rgba8(14, 18, 30)
+  font : @t2d.FontFace,
+  badge : @t2d.Image2D,
+  checker : @t2d.Image2D,
+) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
+  let bg = @t2d.Color::from_rgba8(14, 18, 30)
   c.clear(bg)
 
   // 1. Header bar with linear gradient & analytical shadow
-  let hdr_rect = @g2d.Rect::new((28.0 : Float), (20.0 : Float), (744.0 : Float), (68.0 : Float))
-  let hdr_rrect = @g2d.RRect::per_corner(hdr_rect, (16.0 : Float), (16.0 : Float), (10.0 : Float), (10.0 : Float))
+  let hdr_rect = @t2d.Rect::new((28.0 : Float), (20.0 : Float), (744.0 : Float), (68.0 : Float))
+  let hdr_rrect = @t2d.RRect::per_corner(hdr_rect, (16.0 : Float), (16.0 : Float), (10.0 : Float), (10.0 : Float))
   c.draw_rrect_shadow(
     hdr_rrect,
-    @g2d.BoxShadow::new(
-      @g2d.Color::rgba((0.0 : Float), (0.0 : Float), (0.02 : Float), (0.65 : Float)),
+    @t2d.BoxShadow::new(
+      @t2d.Color::rgba((0.0 : Float), (0.0 : Float), (0.02 : Float), (0.65 : Float)),
       dy=(6.0 : Float),
       blur=(16.0 : Float),
     ),
   )
-  let hdr_grad = @g2d.Shader2D::LinearGradient(
-    @g2d.Point::new((28.0 : Float), (20.0 : Float)),
-    @g2d.Point::new((772.0 : Float), (88.0 : Float)),
+  let hdr_grad = @t2d.Shader2D::LinearGradient(
+    @t2d.Point::new((28.0 : Float), (20.0 : Float)),
+    @t2d.Point::new((772.0 : Float), (88.0 : Float)),
     [
-      @g2d.GradientStop::new((0.0 : Float), @g2d.Color::from_rgba8(32, 92, 198)),
-      @g2d.GradientStop::new((0.5 : Float), @g2d.Color::from_rgba8(74, 72, 188)),
-      @g2d.GradientStop::new((1.0 : Float), @g2d.Color::from_rgba8(146, 58, 168)),
+      @t2d.GradientStop::new((0.0 : Float), @t2d.Color::from_rgba8(32, 92, 198)),
+      @t2d.GradientStop::new((0.5 : Float), @t2d.Color::from_rgba8(74, 72, 188)),
+      @t2d.GradientStop::new((1.0 : Float), @t2d.Color::from_rgba8(146, 58, 168)),
     ],
-    @g2d.TileMode::Clamp,
+    @t2d.TileMode::Clamp,
   )
-  c.draw_rrect(hdr_rrect, @g2d.Paint::new(shader=hdr_grad))
+  c.draw_rrect(hdr_rrect, @t2d.Paint::new(shader=hdr_grad))
   // Elliptical-corner pill (Tier-1 SDF, rx=24 != ry=14).
-  let pill_rect = @g2d.Rect::new((648.0 : Float), (34.0 : Float), (104.0 : Float), (28.0 : Float))
-  let pill = @g2d.RRect::per_corner_xy(
+  let pill_rect = @t2d.Rect::new((648.0 : Float), (34.0 : Float), (104.0 : Float), (28.0 : Float))
+  let pill = @t2d.RRect::per_corner_xy(
     pill_rect,
     (24.0 : Float),
     (14.0 : Float),
@@ -124,95 +124,95 @@ fn build_scene(
     (24.0 : Float),
     (14.0 : Float),
   )
-  c.draw_rrect(pill, @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 235, 120)))
+  c.draw_rrect(pill, @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 235, 120)))
   c.draw_image_rect(
     badge,
-    @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-    @g2d.Rect::new((44.0 : Float), (36.0 : Float), (36.0 : Float), (36.0 : Float)),
+    @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+    @t2d.Rect::new((44.0 : Float), (36.0 : Float), (36.0 : Float), (36.0 : Float)),
   )
-  let title_para = @g2d.ParagraphBuilder::new()
+  let title_para = @t2d.ParagraphBuilder::new()
     .add_text(
       "TYCHO 2D: SDF + STENCIL PATHS + TEXT + BACKDROP BLUR",
-      style=@g2d.TextStyle::new(font~, font_size=(18.0 : Float), color=@g2d.Color::white()),
+      style=@t2d.TextStyle::new(font~, font_size=(18.0 : Float), color=@t2d.Color::white()),
     )
     .build()
-  c.draw_paragraph(title_para, @g2d.Point::new((96.0 : Float), (43.0 : Float)))
+  c.draw_paragraph(title_para, @t2d.Point::new((96.0 : Float), (43.0 : Float)))
 
   // 2. Left card: Tier-2 Stencil-then-Cover (EvenOdd Star + Cubic Bezier Stroke)
-  let left_rect = @g2d.Rect::new((28.0 : Float), (108.0 : Float), (360.0 : Float), (224.0 : Float))
-  let left_rr = @g2d.RRect::uniform(left_rect, (14.0 : Float))
-  c.draw_rrect(left_rr, @g2d.Paint::fill(@g2d.Color::from_rgba8(24, 30, 48)))
-  c.draw_rrect(left_rr, @g2d.Paint::stroke(@g2d.Color::from_rgba8(64, 152, 245), (2.0 : Float)))
-  let left_lbl = @g2d.ParagraphBuilder::new()
+  let left_rect = @t2d.Rect::new((28.0 : Float), (108.0 : Float), (360.0 : Float), (224.0 : Float))
+  let left_rr = @t2d.RRect::uniform(left_rect, (14.0 : Float))
+  c.draw_rrect(left_rr, @t2d.Paint::fill(@t2d.Color::from_rgba8(24, 30, 48)))
+  c.draw_rrect(left_rr, @t2d.Paint::stroke(@t2d.Color::from_rgba8(64, 152, 245), (2.0 : Float)))
+  let left_lbl = @t2d.ParagraphBuilder::new()
     .add_text(
       "Stencil-then-Cover (EvenOdd + Stroke)",
-      style=@g2d.TextStyle::new(font~, font_size=(14.0 : Float), color=@g2d.Color::from_rgba8(180, 205, 245)),
+      style=@t2d.TextStyle::new(font~, font_size=(14.0 : Float), color=@t2d.Color::from_rgba8(180, 205, 245)),
     )
     .build()
-  c.draw_paragraph(left_lbl, @g2d.Point::new((46.0 : Float), (122.0 : Float)))
+  c.draw_paragraph(left_lbl, @t2d.Point::new((46.0 : Float), (122.0 : Float)))
 
   let star = build_star_path((126.0 : Float), (235.0 : Float), (68.0 : Float))
-  c.draw_path(star, @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 196, 56)))
+  c.draw_path(star, @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 196, 56)))
   let wave = build_wave_path((218.0 : Float), (235.0 : Float))
   c.draw_path(
     wave,
-    @g2d.Paint::stroke(
-      @g2d.Color::from_rgba8(72, 232, 168),
+    @t2d.Paint::stroke(
+      @t2d.Color::from_rgba8(72, 232, 168),
       (8.0 : Float),
-      cap=@g2d.StrokeCap::Round,
-      join=@g2d.StrokeJoin::Round,
+      cap=@t2d.StrokeCap::Round,
+      join=@t2d.StrokeJoin::Round,
     ),
   )
 
   // 3. Right card: Radial Gradient + ClipRRect + save_layer group opacity
-  let right_rect = @g2d.Rect::new((412.0 : Float), (108.0 : Float), (360.0 : Float), (224.0 : Float))
-  let right_rr = @g2d.RRect::uniform(right_rect, (14.0 : Float))
-  c.draw_rrect(right_rr, @g2d.Paint::fill(@g2d.Color::from_rgba8(24, 30, 48)))
-  c.draw_rrect(right_rr, @g2d.Paint::stroke(@g2d.Color::from_rgba8(96, 212, 164), (2.0 : Float)))
-  let right_lbl = @g2d.ParagraphBuilder::new()
+  let right_rect = @t2d.Rect::new((412.0 : Float), (108.0 : Float), (360.0 : Float), (224.0 : Float))
+  let right_rr = @t2d.RRect::uniform(right_rect, (14.0 : Float))
+  c.draw_rrect(right_rr, @t2d.Paint::fill(@t2d.Color::from_rgba8(24, 30, 48)))
+  c.draw_rrect(right_rr, @t2d.Paint::stroke(@t2d.Color::from_rgba8(96, 212, 164), (2.0 : Float)))
+  let right_lbl = @t2d.ParagraphBuilder::new()
     .add_text(
       "Radial Gradient + save_layer Opacity",
-      style=@g2d.TextStyle::new(font~, font_size=(14.0 : Float), color=@g2d.Color::from_rgba8(180, 240, 215)),
+      style=@t2d.TextStyle::new(font~, font_size=(14.0 : Float), color=@t2d.Color::from_rgba8(180, 240, 215)),
     )
     .build()
-  c.draw_paragraph(right_lbl, @g2d.Point::new((430.0 : Float), (122.0 : Float)))
+  c.draw_paragraph(right_lbl, @t2d.Point::new((430.0 : Float), (122.0 : Float)))
 
-  let rad_grad = @g2d.Shader2D::RadialGradient(
-    @g2d.Point::new((500.0 : Float), (232.0 : Float)),
+  let rad_grad = @t2d.Shader2D::RadialGradient(
+    @t2d.Point::new((500.0 : Float), (232.0 : Float)),
     (62.0 : Float),
     [
-      @g2d.GradientStop::new((0.0 : Float), @g2d.Color::from_rgba8(255, 120, 180)),
-      @g2d.GradientStop::new((1.0 : Float), @g2d.Color::from_rgba8(90, 56, 220)),
+      @t2d.GradientStop::new((0.0 : Float), @t2d.Color::from_rgba8(255, 120, 180)),
+      @t2d.GradientStop::new((1.0 : Float), @t2d.Color::from_rgba8(90, 56, 220)),
     ],
-    @g2d.TileMode::Clamp,
+    @t2d.TileMode::Clamp,
   )
-  c.draw_circle(@g2d.Point::new((500.0 : Float), (232.0 : Float)), (60.0 : Float), @g2d.Paint::new(shader=rad_grad))
+  c.draw_circle(@t2d.Point::new((500.0 : Float), (232.0 : Float)), (60.0 : Float), @t2d.Paint::new(shader=rad_grad))
 
   // save_layer group alpha + ColorMatrix tint + ImagePattern + ClipOp::Difference
-  let _ = c.save_layer(paint=@g2d.Paint::fill(@g2d.Color::rgba((1.0 : Float), (1.0 : Float), (1.0 : Float), (0.55 : Float))))
+  let _ = c.save_layer(paint=@t2d.Paint::fill(@t2d.Color::rgba((1.0 : Float), (1.0 : Float), (1.0 : Float), (0.55 : Float))))
   c.draw_rrect(
-    @g2d.RRect::uniform(@g2d.Rect::new((590.0 : Float), (168.0 : Float), (76.0 : Float), (76.0 : Float)), (12.0 : Float)),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(64, 184, 255)),
+    @t2d.RRect::uniform(@t2d.Rect::new((590.0 : Float), (168.0 : Float), (76.0 : Float), (76.0 : Float)), (12.0 : Float)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(64, 184, 255)),
   )
   c.draw_rrect(
-    @g2d.RRect::uniform(@g2d.Rect::new((626.0 : Float), (200.0 : Float), (76.0 : Float), (76.0 : Float)), (12.0 : Float)),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 148, 64)),
+    @t2d.RRect::uniform(@t2d.Rect::new((626.0 : Float), (200.0 : Float), (76.0 : Float), (76.0 : Float)), (12.0 : Float)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 148, 64)),
   )
   c.restore()
 
   // ImagePattern + ClipOp::Difference mini tile swatch at (688, 168)
-  let pat_shader = @g2d.Shader2D::ImagePattern(
+  let pat_shader = @t2d.Shader2D::ImagePattern(
     badge,
-    @g2d.Matrix3::scale((0.6 : Float), (0.6 : Float)),
+    @t2d.Matrix3::scale((0.6 : Float), (0.6 : Float)),
     @rhi.Filter::Linear,
-    @g2d.TileMode::Repeat,
-    @g2d.TileMode::Repeat,
+    @t2d.TileMode::Repeat,
+    @t2d.TileMode::Repeat,
   )
   let _ = c.save()
-  c.clip_rect(@g2d.Rect::new((712.0 : Float), (190.0 : Float), (20.0 : Float), (20.0 : Float)), op=@g2d.ClipOp::Difference)
+  c.clip_rect(@t2d.Rect::new((712.0 : Float), (190.0 : Float), (20.0 : Float), (20.0 : Float)), op=@t2d.ClipOp::Difference)
   c.draw_rrect(
-    @g2d.RRect::uniform(@g2d.Rect::new((696.0 : Float), (170.0 : Float), (54.0 : Float), (54.0 : Float)), (8.0 : Float)),
-    @g2d.Paint::new(shader=pat_shader),
+    @t2d.RRect::uniform(@t2d.Rect::new((696.0 : Float), (170.0 : Float), (54.0 : Float), (54.0 : Float)), (8.0 : Float)),
+    @t2d.Paint::new(shader=pat_shader),
   )
   c.restore()
 
@@ -222,72 +222,72 @@ fn build_scene(
   cmat[5] = (0.35 : Float); cmat[6] = (0.55 : Float); cmat[7] = (0.10 : Float)
   cmat[10] = (0.35 : Float); cmat[11] = (0.55 : Float); cmat[12] = (0.10 : Float)
   cmat[18] = (1.0 : Float)
-  let _ = c.save_layer(paint=@g2d.Paint::new(image_filter=@g2d.ImageFilter::color_matrix(cmat)))
+  let _ = c.save_layer(paint=@t2d.Paint::new(image_filter=@t2d.ImageFilter::color_matrix(cmat)))
   c.draw_rrect(
-    @g2d.RRect::uniform(@g2d.Rect::new((702.0 : Float), (242.0 : Float), (48.0 : Float), (48.0 : Float)), (10.0 : Float)),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(240, 80, 120)),
+    @t2d.RRect::uniform(@t2d.Rect::new((702.0 : Float), (242.0 : Float), (48.0 : Float), (48.0 : Float)), (10.0 : Float)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(240, 80, 120)),
   )
   c.restore()
 
   // 4. Bottom banner + Frosted Glass BackdropFilter panel
-  let bot_rect = @g2d.Rect::new((28.0 : Float), (352.0 : Float), (744.0 : Float), (222.0 : Float))
-  c.draw_rrect(@g2d.RRect::uniform(bot_rect, (16.0 : Float)), @g2d.Paint::fill(@g2d.Color::from_rgba8(20, 26, 42)))
-  let stripe_colors : Array[@g2d.Color] = [
-    @g2d.Color::from_rgba8(245, 75, 110),
-    @g2d.Color::from_rgba8(250, 185, 55),
-    @g2d.Color::from_rgba8(55, 215, 155),
-    @g2d.Color::from_rgba8(65, 155, 255),
-    @g2d.Color::from_rgba8(175, 95, 250),
+  let bot_rect = @t2d.Rect::new((28.0 : Float), (352.0 : Float), (744.0 : Float), (222.0 : Float))
+  c.draw_rrect(@t2d.RRect::uniform(bot_rect, (16.0 : Float)), @t2d.Paint::fill(@t2d.Color::from_rgba8(20, 26, 42)))
+  let stripe_colors : Array[@t2d.Color] = [
+    @t2d.Color::from_rgba8(245, 75, 110),
+    @t2d.Color::from_rgba8(250, 185, 55),
+    @t2d.Color::from_rgba8(55, 215, 155),
+    @t2d.Color::from_rgba8(65, 155, 255),
+    @t2d.Color::from_rgba8(175, 95, 250),
   ]
   for i = 0; i < stripe_colors.length(); i = i + 1 {
     let sx = Float::from_int(52 + i * 144)
     c.draw_rrect(
-      @g2d.RRect::uniform(@g2d.Rect::new(sx, (372.0 : Float), (120.0 : Float), (182.0 : Float)), (14.0 : Float)),
-      @g2d.Paint::fill(stripe_colors[i]),
+      @t2d.RRect::uniform(@t2d.Rect::new(sx, (372.0 : Float), (120.0 : Float), (182.0 : Float)), (14.0 : Float)),
+      @t2d.Paint::fill(stripe_colors[i]),
     )
   }
 
-  let glass_rect = @g2d.Rect::new((160.0 : Float), (392.0 : Float), (480.0 : Float), (142.0 : Float))
-  let glass_rr = @g2d.RRect::uniform(glass_rect, (20.0 : Float))
+  let glass_rect = @t2d.Rect::new((160.0 : Float), (392.0 : Float), (480.0 : Float), (142.0 : Float))
+  let glass_rr = @t2d.RRect::uniform(glass_rect, (20.0 : Float))
   let _ = c.save()
   c.clip_rrect(glass_rr)
   let _ = c.save_backdrop_layer(
     glass_rect,
-    @g2d.ImageFilter::Blur((16.0 : Float), (16.0 : Float), @g2d.TileMode::Clamp, None),
+    @t2d.ImageFilter::Blur((16.0 : Float), (16.0 : Float), @t2d.TileMode::Clamp, None),
   )
-  c.draw_rrect(glass_rr, @g2d.Paint::fill(@g2d.Color::rgba((0.08 : Float), (0.11 : Float), (0.20 : Float), (0.48 : Float))))
-  c.draw_rrect(glass_rr, @g2d.Paint::stroke(@g2d.Color::rgba((1.0 : Float), (1.0 : Float), (1.0 : Float), (0.55 : Float)), (2.0 : Float)))
-  let glass_lbl = @g2d.ParagraphBuilder::new(
-    style=@g2d.ParagraphStyle::new(align=@g2d.TextAlign::Center),
+  c.draw_rrect(glass_rr, @t2d.Paint::fill(@t2d.Color::rgba((0.08 : Float), (0.11 : Float), (0.20 : Float), (0.48 : Float))))
+  c.draw_rrect(glass_rr, @t2d.Paint::stroke(@t2d.Color::rgba((1.0 : Float), (1.0 : Float), (1.0 : Float), (0.55 : Float)), (2.0 : Float)))
+  let glass_lbl = @t2d.ParagraphBuilder::new(
+    style=@t2d.ParagraphStyle::new(align=@t2d.TextAlign::Center),
   )
     .add_text(
       "BackdropFilter Frosted Glass (ClipRRect + Blur)",
-      style=@g2d.TextStyle::new(font~, font_size=(16.0 : Float), color=@g2d.Color::white()),
+      style=@t2d.TextStyle::new(font~, font_size=(16.0 : Float), color=@t2d.Color::white()),
     )
     .build()
   glass_lbl.layout((440.0 : Float))
-  c.draw_paragraph(glass_lbl, @g2d.Point::new((180.0 : Float), (452.0 : Float)))
+  c.draw_paragraph(glass_lbl, @t2d.Point::new((180.0 : Float), (452.0 : Float)))
   c.restore()
   c.restore()
 
   // Direct per-primitive blend mode (no save_layer): Plus adds red + blue.
   c.draw_rect(
-    @g2d.Rect::new((36.0 : Float), (30.0 : Float), (24.0 : Float), (24.0 : Float)),
-    @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 0, 0)),
+    @t2d.Rect::new((36.0 : Float), (30.0 : Float), (24.0 : Float), (24.0 : Float)),
+    @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 0, 0)),
   )
   c.draw_rect(
-    @g2d.Rect::new((52.0 : Float), (30.0 : Float), (24.0 : Float), (24.0 : Float)),
-    @g2d.Paint::new(
-      color=@g2d.Color::from_rgba8(0, 0, 255),
-      blend_mode=@g2d.BlendMode2D::Plus,
+    @t2d.Rect::new((52.0 : Float), (30.0 : Float), (24.0 : Float), (24.0 : Float)),
+    @t2d.Paint::new(
+      color=@t2d.Color::from_rgba8(0, 0, 255),
+      blend_mode=@t2d.BlendMode2D::Plus,
     ),
   )
 
   // Large image promoted to a dedicated mipmapped texture, drawn 4x minified.
   c.draw_image_rect(
     checker,
-    @g2d.Rect::new((0.0 : Float), (0.0 : Float), (128.0 : Float), (128.0 : Float)),
-    @g2d.Rect::new((700.0 : Float), (90.0 : Float), (32.0 : Float), (32.0 : Float)),
+    @t2d.Rect::new((0.0 : Float), (0.0 : Float), (128.0 : Float), (128.0 : Float)),
+    @t2d.Rect::new((700.0 : Float), (90.0 : Float), (32.0 : Float), (32.0 : Float)),
   )
 
   c.finish()
@@ -308,9 +308,9 @@ pub async fn run() -> Unit {
 
     // Use the platform's Latin UI face if available, gracefully falling back
     // to the built-in crisp font on CI.
-    let font = match @g2d.FontFace::from_ttf_bytes(@fonts.latin()) {
+    let font = match @t2d.FontFace::from_ttf_bytes(@fonts.latin()) {
       Some(f) => f
-      None => @g2d.FontFace::builtin()
+      None => @t2d.FontFace::builtin()
     }
     let badge = make_badge_image()
     let checker = make_checker_image()
@@ -318,9 +318,9 @@ pub async fn run() -> Unit {
 
     let w = 800
     let h = 600
-    let renderer = @g2d.Renderer2D::new(dev)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    renderer.render_offscreen( rt,dl, clear_color=@g2d.Color::from_rgba8(14, 18, 30))
+    renderer.render_offscreen( rt,dl, clear_color=@t2d.Color::from_rgba8(14, 18, 30))
     let path_batches = renderer.path_batch_count()
     let st = renderer.stats()
     let stats_ok = st.draw_calls > 0 &&
@@ -400,11 +400,11 @@ pub async fn run() -> Unit {
     let w2 = 32
     let h2 = 32
     let rt_bgra = dev.create_render_target(w2, h2, @rhi.TextureFormat::BGRA8, @rhi.SampleCount::X1)
-    let cb = @g2d.Canvas::new()
-    cb.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cb = @t2d.Canvas::new()
+    cb.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cb.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(0, 0, 255)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(0, 0, 255)),
     )
     renderer.render_offscreen( rt_bgra,cb.finish())
     let bgra_px = @exwin_rhi.read_texture(rt_bgra)
@@ -419,16 +419,16 @@ pub async fn run() -> Unit {
     let w3 = 64
     let h3 = 64
     let rt_clip = dev.create_render_target(w3, h3, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let cc = @g2d.Canvas::new()
-    cc.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cc = @t2d.Canvas::new()
+    cc.clear(@t2d.Color::from_rgba8(0, 0, 0))
     for i = 0; i < 8; i = i + 1 {
       let _ = cc.save()
       cc.clip_rect(
-        @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+        @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
       )
       cc.draw_rect(
-        @g2d.Rect::new((0.0 : Float), (0.0 : Float), (64.0 : Float), (64.0 : Float)),
-        @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 255, 255)),
+        @t2d.Rect::new((0.0 : Float), (0.0 : Float), (64.0 : Float), (64.0 : Float)),
+        @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 255, 255)),
       )
       cc.restore()
     }
@@ -446,28 +446,28 @@ pub async fn run() -> Unit {
     let w4 = 64
     let h4 = 64
     let rt_dmg = dev.create_render_target(w4, h4, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let d1 = @g2d.Canvas::new()
-    d1.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let d1 = @t2d.Canvas::new()
+    d1.clear(@t2d.Color::from_rgba8(0, 0, 0))
     d1.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(255, 0, 0)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(255, 0, 0)),
     )
     d1.draw_rect(
-      @g2d.Rect::new((32.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(0, 0, 255)),
+      @t2d.Rect::new((32.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(0, 0, 255)),
     )
     renderer.render_offscreen( rt_dmg,d1.finish())
-    let d2 = @g2d.Canvas::new()
-    d2.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let d2 = @t2d.Canvas::new()
+    d2.clear(@t2d.Color::from_rgba8(0, 0, 0))
     d2.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::from_rgba8(0, 255, 0)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::from_rgba8(0, 255, 0)),
     )
     renderer.render_offscreen(
       rt_dmg,
       d2.finish(),
       damage=
-        @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+        @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
     )
     let dpx = @exwin_rhi.read_texture(rt_dmg)
     let dl_i = (32 * w4 + 16) * 4
@@ -482,24 +482,24 @@ pub async fn run() -> Unit {
     // Darken with (0.8, 0.3, 0.5) -> (0.4, 0.3, 0.5); right half Lighten ->
     // (0.8, 0.6, 0.8).
     let rt_b2 = dev.create_render_target(64, 64, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let cb2 = @g2d.Canvas::new()
-    cb2.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cb2 = @t2d.Canvas::new()
+    cb2.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cb2.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (64.0 : Float), (64.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::rgba((0.4 : Float), (0.6 : Float), (0.8 : Float), (1.0 : Float))),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (64.0 : Float), (64.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::rgba((0.4 : Float), (0.6 : Float), (0.8 : Float), (1.0 : Float))),
     )
     cb2.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
-      @g2d.Paint::new(
-        color=@g2d.Color::rgba((0.8 : Float), (0.3 : Float), (0.5 : Float), (1.0 : Float)),
-        blend_mode=@g2d.BlendMode2D::Darken,
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+      @t2d.Paint::new(
+        color=@t2d.Color::rgba((0.8 : Float), (0.3 : Float), (0.5 : Float), (1.0 : Float)),
+        blend_mode=@t2d.BlendMode2D::Darken,
       ),
     )
     cb2.draw_rect(
-      @g2d.Rect::new((32.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
-      @g2d.Paint::new(
-        color=@g2d.Color::rgba((0.8 : Float), (0.3 : Float), (0.5 : Float), (1.0 : Float)),
-        blend_mode=@g2d.BlendMode2D::Lighten,
+      @t2d.Rect::new((32.0 : Float), (0.0 : Float), (32.0 : Float), (64.0 : Float)),
+      @t2d.Paint::new(
+        color=@t2d.Color::rgba((0.8 : Float), (0.3 : Float), (0.5 : Float), (1.0 : Float)),
+        blend_mode=@t2d.BlendMode2D::Lighten,
       ),
     )
     renderer.render_offscreen( rt_b2,cb2.finish())
@@ -521,16 +521,16 @@ pub async fn run() -> Unit {
     // A3: straight-alpha image data is premultiplied on upload. White with
     // alpha 128 over black must read back as ~128, not 255.
     let rt_a = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let ca = @g2d.Canvas::new()
-    ca.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let ca = @t2d.Canvas::new()
+    ca.clear(@t2d.Color::from_rgba8(0, 0, 0))
     let alpha_px : Array[Byte] = [
       255, 255, 255, 128, 255, 255, 255, 128, 255, 255, 255, 128, 255, 255, 255, 128,
     ]
-    let img_a = @g2d.Image2D::from_bytes(2, 2, Bytes::from_array(alpha_px))
+    let img_a = @t2d.Image2D::from_bytes(2, 2, Bytes::from_array(alpha_px))
     ca.draw_image_rect(
       img_a,
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (2.0 : Float), (2.0 : Float)),
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (2.0 : Float), (2.0 : Float)),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
     )
     renderer.render_offscreen( rt_a,ca.finish())
     let apx = @exwin_rhi.read_texture(rt_a)
@@ -541,8 +541,8 @@ pub async fn run() -> Unit {
     // B5: Paint.color_filter is independent of ImageFilter; an inversion
     // matrix turns a white layer black.
     let rt_cf = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let ccf = @g2d.Canvas::new()
-    ccf.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let ccf = @t2d.Canvas::new()
+    ccf.clear(@t2d.Color::from_rgba8(0, 0, 0))
     let inv : FixedArray[Float] = FixedArray::make(20, (0.0 : Float))
     inv[0] = (-1.0 : Float)
     inv[6] = (-1.0 : Float)
@@ -553,14 +553,14 @@ pub async fn run() -> Unit {
     inv[18] = (1.0 : Float)
     let _ = ccf.save_layer(
       bounds=
-        @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-      paint=@g2d.Paint::new(
-        color_filter=@g2d.ColorFilter::Matrix(inv),
+        @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      paint=@t2d.Paint::new(
+        color_filter=@t2d.ColorFilter::Matrix(inv),
       ),
     )
     ccf.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-      @g2d.Paint::fill(@g2d.Color::white()),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      @t2d.Paint::fill(@t2d.Color::white()),
     )
     ccf.restore()
     renderer.render_offscreen( rt_cf,ccf.finish())
@@ -574,13 +574,13 @@ pub async fn run() -> Unit {
     // Direct-draw color filter (auto layer) and Blend Multiply.
     let rt_df = dev.create_render_target(32, 32, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
     let dfi = (16 * 32 + 16) * 4
-    let cdf = @g2d.Canvas::new()
-    cdf.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cdf = @t2d.Canvas::new()
+    cdf.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cdf.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-      @g2d.Paint::new(
-        color=@g2d.Color::white(),
-        color_filter=@g2d.ColorFilter::Matrix(inv),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      @t2d.Paint::new(
+        color=@t2d.Color::white(),
+        color_filter=@t2d.ColorFilter::Matrix(inv),
       ),
     )
     renderer.render_offscreen( rt_df,cdf.finish())
@@ -588,16 +588,16 @@ pub async fn run() -> Unit {
     let df_ok = dfpx[dfi].to_int() < 30 &&
       dfpx[dfi + 1].to_int() < 30 &&
       dfpx[dfi + 2].to_int() < 30
-    let cbm = @g2d.Canvas::new()
-    cbm.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cbm = @t2d.Canvas::new()
+    cbm.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cbm.draw_rect(
-      @g2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
-      @g2d.Paint::new(
-        color=@g2d.Color::white(),
+      @t2d.Rect::new((0.0 : Float), (0.0 : Float), (32.0 : Float), (32.0 : Float)),
+      @t2d.Paint::new(
+        color=@t2d.Color::white(),
         color_filter=
-          @g2d.ColorFilter::Blend(
-            @g2d.Color::rgba((0.5 : Float), (0.5 : Float), (0.5 : Float), (1.0 : Float)),
-            @g2d.BlendMode2D::Multiply,
+          @t2d.ColorFilter::Blend(
+            @t2d.Color::rgba((0.5 : Float), (0.5 : Float), (0.5 : Float), (1.0 : Float)),
+            @t2d.BlendMode2D::Multiply,
           ),
       ),
     )
@@ -610,15 +610,15 @@ pub async fn run() -> Unit {
 
     // B6: custom indexed vertex mesh (solid + textured).
     let rt_v = dev.create_render_target(64, 64, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    let vc = @g2d.Color::rgba((0.2 : Float), (0.4 : Float), (0.6 : Float), (1.0 : Float))
-    let vs : Array[@g2d.Vertex2D] = [
-      @g2d.Vertex2D::new((0.0 : Float), (0.0 : Float), u=(0.0 : Float), v=(0.0 : Float), color=vc),
-      @g2d.Vertex2D::new((64.0 : Float), (0.0 : Float), u=(1.0 : Float), v=(0.0 : Float), color=vc),
-      @g2d.Vertex2D::new((64.0 : Float), (64.0 : Float), u=(1.0 : Float), v=(1.0 : Float), color=vc),
-      @g2d.Vertex2D::new((0.0 : Float), (64.0 : Float), u=(0.0 : Float), v=(1.0 : Float), color=vc),
+    let vc = @t2d.Color::rgba((0.2 : Float), (0.4 : Float), (0.6 : Float), (1.0 : Float))
+    let vs : Array[@t2d.Vertex2D] = [
+      @t2d.Vertex2D::new((0.0 : Float), (0.0 : Float), u=(0.0 : Float), v=(0.0 : Float), color=vc),
+      @t2d.Vertex2D::new((64.0 : Float), (0.0 : Float), u=(1.0 : Float), v=(0.0 : Float), color=vc),
+      @t2d.Vertex2D::new((64.0 : Float), (64.0 : Float), u=(1.0 : Float), v=(1.0 : Float), color=vc),
+      @t2d.Vertex2D::new((0.0 : Float), (64.0 : Float), u=(0.0 : Float), v=(1.0 : Float), color=vc),
     ]
-    let cv = @g2d.Canvas::new()
-    cv.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cv = @t2d.Canvas::new()
+    cv.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cv.draw_vertices(vs, [0, 1, 2, 0, 2, 3])
     renderer.render_offscreen( rt_v,cv.finish())
     let vpx = @exwin_rhi.read_texture(rt_v)
@@ -630,15 +630,15 @@ pub async fn run() -> Unit {
     let mag : Array[Byte] = [
       255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255, 255, 0, 255, 255,
     ]
-    let img_v = @g2d.Image2D::from_bytes(2, 2, Bytes::from_array(mag))
-    let vs2 : Array[@g2d.Vertex2D] = [
-      @g2d.Vertex2D::new((0.0 : Float), (0.0 : Float), u=(0.0 : Float), v=(0.0 : Float)),
-      @g2d.Vertex2D::new((64.0 : Float), (0.0 : Float), u=(1.0 : Float), v=(0.0 : Float)),
-      @g2d.Vertex2D::new((64.0 : Float), (64.0 : Float), u=(1.0 : Float), v=(1.0 : Float)),
-      @g2d.Vertex2D::new((0.0 : Float), (64.0 : Float), u=(0.0 : Float), v=(1.0 : Float)),
+    let img_v = @t2d.Image2D::from_bytes(2, 2, Bytes::from_array(mag))
+    let vs2 : Array[@t2d.Vertex2D] = [
+      @t2d.Vertex2D::new((0.0 : Float), (0.0 : Float), u=(0.0 : Float), v=(0.0 : Float)),
+      @t2d.Vertex2D::new((64.0 : Float), (0.0 : Float), u=(1.0 : Float), v=(0.0 : Float)),
+      @t2d.Vertex2D::new((64.0 : Float), (64.0 : Float), u=(1.0 : Float), v=(1.0 : Float)),
+      @t2d.Vertex2D::new((0.0 : Float), (64.0 : Float), u=(0.0 : Float), v=(1.0 : Float)),
     ]
-    let cv2 = @g2d.Canvas::new()
-    cv2.clear(@g2d.Color::from_rgba8(0, 0, 0))
+    let cv2 = @t2d.Canvas::new()
+    cv2.clear(@t2d.Color::from_rgba8(0, 0, 0))
     cv2.draw_vertices(vs2, [0, 1, 2, 0, 2, 3], image=img_v)
     renderer.render_offscreen( rt_v,cv2.finish())
     let vpx2 = @exwin_rhi.read_texture(rt_v)
@@ -648,7 +648,7 @@ pub async fn run() -> Unit {
     rt_v.destroy()
 
     if show_win {
-      let cc = @g2d.Color::from_rgba8(14, 18, 30)
+      let cc = @t2d.Color::from_rgba8(14, 18, 30)
       let sc = @exwin_rhi.open(
         dev,
         opts,
@@ -660,7 +660,7 @@ pub async fn run() -> Unit {
         renderer.render_swapchain(
           sc,
           @exwin_2d.fit(dl, w, h, sc),
-          clear_color=@g2d.Color::from_rgba8(14, 18, 30),
+          clear_color=@t2d.Color::from_rgba8(14, 18, 30),
         )
       }
       sc.destroy()

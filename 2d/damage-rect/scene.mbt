@@ -25,8 +25,8 @@ const STEP : Int = 64
 const ORIGIN : Int = 40
 
 ///|
-fn tile_rect(col : Int, row : Int) -> @g2d.Rect {
-  @g2d.Rect::new(
+fn tile_rect(col : Int, row : Int) -> @t2d.Rect {
+  @t2d.Rect::new(
     Float::from_int(ORIGIN + col * STEP),
     Float::from_int(ORIGIN + row * STEP),
     Float::from_int(TILE),
@@ -35,18 +35,18 @@ fn tile_rect(col : Int, row : Int) -> @g2d.Rect {
 }
 
 ///|
-fn tile_color(col : Int, row : Int) -> @g2d.Color {
-  @g2d.Color::from_rgba8(30 + col * 20, 40 + row * 24, 200 - col * 12)
+fn tile_color(col : Int, row : Int) -> @t2d.Color {
+  @t2d.Color::from_rgba8(30 + col * 20, 40 + row * 24, 200 - col * 12)
 }
 
 ///|
-fn build_grid(mutate : (Int, Int, @g2d.Color) -> @g2d.Color) -> @g2d.DisplayList {
-  let c = @g2d.Canvas::new()
+fn build_grid(mutate : (Int, Int, @t2d.Color) -> @t2d.Color) -> @t2d.DisplayList {
+  let c = @t2d.Canvas::new()
   for row = 0; row < ROWS; row = row + 1 {
     for col = 0; col < COLS; col = col + 1 {
       c.draw_rect(
         tile_rect(col, row),
-        @g2d.Paint::fill(mutate(col, row, tile_color(col, row))),
+        @t2d.Paint::fill(mutate(col, row, tile_color(col, row))),
       )
     }
   }
@@ -86,9 +86,9 @@ pub async fn run() -> Unit {
     let opts = @exwin.Options::parse("2d/damage-rect")
     let show_win = opts.window
     let dev = @exwin_rhi.open_device(opts)
-    let bg = @g2d.Color::from_rgba8(8, 10, 14)
-    let white = @g2d.Color::from_rgba8(255, 255, 255)
-    let renderer = @g2d.Renderer2D::new(dev)
+    let bg = @t2d.Color::from_rgba8(8, 10, 14)
+    let white = @t2d.Color::from_rgba8(255, 255, 255)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(W, H, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
 
     // 1. Full frame.
@@ -142,7 +142,7 @@ pub async fn run() -> Unit {
       rt,
       dmg_dl,
       clear_color=bg,
-      damage=@g2d.Rect::new((1000.0 : Float), (1000.0 : Float), (10.0 : Float), (10.0 : Float)),
+      damage=@t2d.Rect::new((1000.0 : Float), (1000.0 : Float), (10.0 : Float), (10.0 : Float)),
     )
     let miss_px = @exwin_rhi.read_texture(rt)
     let miss_ok = same_rgb(dmg_px, miss_px, hx, hy) &&
@@ -151,7 +151,7 @@ pub async fn run() -> Unit {
     // 4. A damage rect spanning two tiles repaints both and nothing else.
     let span = build_grid(fn(c, r, base) {
       if r == 4 && (c == 1 || c == 2) {
-        @g2d.Color::from_rgba8(255, 200, 0)
+        @t2d.Color::from_rgba8(255, 200, 0)
       } else {
         base
       }
@@ -160,7 +160,7 @@ pub async fn run() -> Unit {
       rt,
       span,
       clear_color=bg,
-      damage=@g2d.Rect::new(
+      damage=@t2d.Rect::new(
         Float::from_int(ORIGIN + STEP),
         Float::from_int(ORIGIN + 4 * STEP),
         Float::from_int(STEP + TILE),

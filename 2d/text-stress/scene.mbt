@@ -4,13 +4,13 @@
 // Headless assertions by default; --window for live preview, --screenshot <path> for PNG.
 
 ///|
-fn load_font(bytes : Bytes) -> @g2d.FontFace {
+fn load_font(bytes : Bytes) -> @t2d.FontFace {
   if bytes.length() == 0 {
-    return @g2d.FontFace::builtin()
+    return @t2d.FontFace::builtin()
   }
-  match @g2d.FontFace::from_ttf_bytes(bytes) {
+  match @t2d.FontFace::from_ttf_bytes(bytes) {
     Some(f) => f
-    None => @g2d.FontFace::builtin()
+    None => @t2d.FontFace::builtin()
   }
 }
 
@@ -26,24 +26,24 @@ pub async fn run() -> Unit {
     let zh = "永和九年岁在癸丑暮春之初会于会稽山阴之兰亭修禊事也群贤毕至少长咸集此地有崇山峻岭茂林修竹又有清流激湍映带左右引以为流觞曲水列坐其次虽无丝竹管弦之盛一觞一咏亦足以畅叙幽情是日也天朗气清惠风和畅仰观宇宙之大俯察品类之盛"
     let w = 800
     let h = 600
-    let c = @g2d.Canvas::new()
-    c.clear(@g2d.Color::from_rgba8(16, 20, 30))
+    let c = @t2d.Canvas::new()
+    c.clear(@t2d.Color::from_rgba8(16, 20, 30))
     for i = 0; i < 40; i = i + 1 {
       let size = (8.0 : Float) + Float::from_int(i) * (0.5 : Float)
-      let para = @g2d.ParagraphBuilder::new()
+      let para = @t2d.ParagraphBuilder::new()
         .add_text(
           en,
-          style=@g2d.TextStyle::new(
+          style=@t2d.TextStyle::new(
             font=font_en,
             font_size=size,
-            color=@g2d.Color::from_rgba8(220, 230, 245),
+            color=@t2d.Color::from_rgba8(220, 230, 245),
           ),
         )
         .build()
       para.layout((180.0 : Float))
       c.draw_paragraph(
         para,
-        @g2d.Point::new(
+        @t2d.Point::new(
           Float::from_int(20 + (i % 4) * 190),
           Float::from_int(20 + (i / 4) * 28),
         ),
@@ -51,29 +51,29 @@ pub async fn run() -> Unit {
     }
     for i = 0; i < 40; i = i + 1 {
       let size = (8.0 : Float) + Float::from_int(i) * (0.5 : Float)
-      let para = @g2d.ParagraphBuilder::new()
+      let para = @t2d.ParagraphBuilder::new()
         .add_text(
           zh,
-          style=@g2d.TextStyle::new(
+          style=@t2d.TextStyle::new(
             font=font_zh,
             font_size=size,
-            color=@g2d.Color::from_rgba8(240, 225, 200),
+            color=@t2d.Color::from_rgba8(240, 225, 200),
           ),
         )
         .build()
       para.layout((180.0 : Float))
       c.draw_paragraph(
         para,
-        @g2d.Point::new(
+        @t2d.Point::new(
           Float::from_int(20 + (i % 4) * 190),
           Float::from_int(320 + (i / 4) * 28),
         ),
       )
     }
     let dl = c.finish()
-    let renderer = @g2d.Renderer2D::new(dev)
+    let renderer = @t2d.Renderer2D::new(dev)
     let rt = dev.create_render_target(w, h, @rhi.TextureFormat::RGBA8, @rhi.SampleCount::X1)
-    renderer.render_offscreen( rt,dl, clear_color=@g2d.Color::from_rgba8(16, 20, 30))
+    renderer.render_offscreen( rt,dl, clear_color=@t2d.Color::from_rgba8(16, 20, 30))
     if opts.screenshot != "" {
       let px = @exwin_rhi.read_texture(rt)
       opts.capture(w, h, px)
@@ -98,7 +98,7 @@ pub async fn run() -> Unit {
       )
     }
     if show_win {
-      let cc = @g2d.Color::from_rgba8(16, 20, 30)
+      let cc = @t2d.Color::from_rgba8(16, 20, 30)
       let sc = @exwin_rhi.open(
         dev,
         opts,
@@ -110,7 +110,7 @@ pub async fn run() -> Unit {
         renderer.render_swapchain(
           sc,
           @exwin_2d.fit(dl, w, h, sc),
-          clear_color=@g2d.Color::from_rgba8(16, 20, 30),
+          clear_color=@t2d.Color::from_rgba8(16, 20, 30),
         )
       }
       sc.destroy()

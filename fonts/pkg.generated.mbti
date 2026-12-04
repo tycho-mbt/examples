@@ -2,13 +2,27 @@
 package "laplaceliu/tycho_examples/fonts"
 
 // Values
+pub fn cff_otf() -> Bytes
+
 pub fn cjk() -> Bytes
 
+pub fn cjk_ttc() -> Bytes
+
 pub fn color_emoji() -> Bytes
+
+pub fn colrv0() -> Bytes
+
+pub fn colrv1_cff() -> Bytes
+
+pub fn colrv1_cff2() -> Bytes
+
+pub fn colrv1_glyf() -> Bytes
 
 pub fn dejavu_sans() -> Bytes
 
 pub fn devanagari() -> Bytes
+
+pub fn fixture(String) -> Bytes
 
 pub fn latin() -> Bytes
 

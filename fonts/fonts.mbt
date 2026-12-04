@@ -190,3 +190,74 @@ pub fn devanagari() -> Bytes {
     ),
   )
 }
+
+///|
+// M5 fixture lookup: TYCHO_FONT_DIR, then the repo's testdata/fonts (the
+// examples run with the repo root as cwd). Returns empty bytes when absent so
+// examples skip gracefully.
+pub fn fixture(name : String) -> Bytes {
+  let env_dir = @exwin.get_env("TYCHO_FONT_DIR")
+  first_existing([
+    join(env_dir, name),
+    "testdata/fonts/" + name,
+    "../testdata/fonts/" + name,
+  ])
+}
+
+///|
+/// COLRv1 vector color font backed by TrueType glyf outlines.
+pub fn colrv1_glyf() -> Bytes {
+  fixture("noto-glyf_colr_1.ttf")
+}
+
+///|
+/// COLRv1 vector color font backed by CFF outlines.
+pub fn colrv1_cff() -> Bytes {
+  fixture("noto-cff_colr_1.otf")
+}
+
+///|
+/// COLRv1 vector color font backed by CFF2 outlines.
+pub fn colrv1_cff2() -> Bytes {
+  fixture("noto-cff2_colr_1.otf")
+}
+
+///|
+/// COLRv0 + CPAL layered color font (Twemoji).
+pub fn colrv0() -> Bytes {
+  fixture("Twemoji.Mozilla.ttf")
+}
+
+///|
+/// A plain CFF (.otf) text face for outline-format verification.
+pub fn cff_otf() -> Bytes {
+  first_existing(
+    candidates(
+      "Manjari-Regular.otf",
+      [
+        "/usr/share/fonts/opentype/malayalam",
+        "/usr/share/fonts/OTF",
+        "/usr/local/share/fonts",
+      ],
+      [],
+      [],
+    ),
+  )
+}
+
+///|
+/// A TrueType Collection (.ttc) with multiple CFF faces.
+pub fn cjk_ttc() -> Bytes {
+  first_existing(
+    candidates(
+      "NotoSansCJK-Regular.ttc",
+      [
+        "/usr/share/fonts/opentype/noto",
+        "/usr/share/fonts/noto-cjk",
+        "/usr/local/share/fonts",
+      ],
+      [],
+      [],
+    ),
+  )
+}

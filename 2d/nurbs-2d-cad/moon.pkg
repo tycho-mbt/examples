@@ -1,0 +1,14 @@
+import {
+  "moonbitlang/core/env" @env,
+  "laplaceliu/tycho/rhi" @rhi,
+  "laplaceliu/tycho_2d" @t2d,
+  "laplaceliu/tycho_image" @image,
+  "laplaceliu/tycho_nurbs" @nurbs,
+  "laplaceliu/tycho_math/f64" @f64,
+  "laplaceliu/tycho_math" @tmath,
+  "laplaceliu/tycho_examples/exwin" @exwin,
+  "laplaceliu/tycho_examples/exwin_2d" @exwin_2d,
+  "laplaceliu/tycho_examples/exwin_rhi" @exwin_rhi,
+}
+
+pkgtype(kind: "library")
